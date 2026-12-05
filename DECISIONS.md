@@ -1,6 +1,6 @@
 # Decisions log
 
-What was decided, by whom, and why. "Vlad" means decided in the planning chat; "overnight" means a call made during the unattended build, open to change.
+What was decided, by whom, and why. "Vlad" means decided in the planning chat; "build" means a call made while building, open to change.
 
 ## Product (Vlad)
 
@@ -17,9 +17,9 @@ What was decided, by whom, and why. "Vlad" means decided in the planning chat; "
 - Visitors: data only on their phone (localStorage), send via `mailto:`.
 - Selfie stays (optional, inline in the email). LinkedIn snapshot removed.
 - Models: Sonnet 5.5 drafts, Haiku 5.5 scores private notes.
-- Code on `tonight-build` with a PR; `main` stays README-only until the rules on pre-written code are known.
+- All work goes straight to `main`; Vercel deploys `main` to production.
 
-## Architecture (overnight)
+## Architecture (build)
 
 - **Next.js 16.5 App Router on Vercel**, Cache Components on (the create-next-app default). Pages are static shells; all data loads client-side, so the app opens instantly on stage Wi-Fi.
 - **Claude writes only the opener and closer.** Code assembles everything else (promises, about me, signature), so the structure and links are always exactly right and never hallucinated. Structured output via `messages.parse` + zod; if the API rejects an option it retries without it, then falls back to plain JSON, then to a template with a visible warning.
@@ -34,7 +34,7 @@ What was decided, by whom, and why. "Vlad" means decided in the planning chat; "
 - **Mock mode** per service when its keys are missing, globally with `MOCK_MODE=1`, or per phone with Settings > Demo mode (sends an `x-wwt-mock` header).
 - **Rate limits** for visitors: 30 calls per endpoint per 10 minutes per IP (`VISITOR_LIMIT`), in memory. Generous because a whole venue can share one Wi-Fi IP; it only stops runaway loops. `VISITOR_MODE=0` turns visitors off entirely if costs worry you.
 
-## Phone UX (overnight)
+## Phone UX (build)
 
 - The record button works both ways: hold to talk (release stops), or tap to start and tap to stop. 20 second cap.
 - "Type instead" everywhere the mic could fail.
@@ -54,8 +54,7 @@ What was decided, by whom, and why. "Vlad" means decided in the planning chat; "
 - HubSpot sync: Claude can do it by combining this connector with HubSpot's own connector (needs a paid Claude plan), so no code here.
 - Offline queue for recordings: if the network is down, the error says so and "Type instead" still works; the email needs the network anyway.
 
-## Open questions for the morning
+## Open questions
 
-- Do the hackathon rules allow code written before the event? Decides merge vs. deploying the branch.
 - Live latency of Sonnet 5.5 at low effort for the draft. If it's slow on stage Wi-Fi, set `CLAUDE_DRAFT_MODEL=claude-haiku-5-5`.
 - Deepgram keyterm support on your plan: the code retries without keyterms if Deepgram rejects them, and Check my setup reports which happened.

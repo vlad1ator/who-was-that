@@ -285,7 +285,7 @@ function SettingsBody({
         {/* MCP */}
         {owner && s.mcp === "live" ? (
           <Card className="space-y-2">
-            <p className="text-xs font-bold uppercase tracking-wide text-stone-500">Ask Claude about tonight</p>
+            <p className="text-xs font-bold uppercase tracking-wide text-stone-500">Ask Claude about today</p>
             <p className="text-sm text-stone-700">
               In Claude, add a custom connector with this URL, and your MCP_API_KEY as an <code>Authorization: Bearer</code> header:
             </p>

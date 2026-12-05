@@ -9,28 +9,19 @@ Talk for 15 seconds with the person you just met. Hand them your phone to type t
 
 Stack: Next.js 16 on Vercel, Deepgram nova-3 for speech, Claude Sonnet 5.5 for drafts and Haiku 5.5 for private notes, Gmail API for sending, Supabase for contacts, MCP for Claude.
 
-## What works tonight, what is mocked
+## What works, what is mocked
 
 Everything runs end to end in **demo mode** with no keys: fake transcripts, a heuristic draft, a simulated send, fictional people in memory. The e2e test drives the whole flow on an iPhone-sized screen with a fake microphone (14 checks), the MCP smoke test calls every tool over HTTP, and 55 unit tests cover email assembly, tiers, dates, privacy, auth, MCP, and the Claude, Deepgram and Gmail calls against stand-in servers.
 
-Not yet run against the real services (no keys in the build environment): Deepgram, Claude, Gmail, Supabase. The Claude, Deepgram and Gmail calls are tested against stand-in servers, each service has a fallback, and **Settings > Check my setup** tests the real ones in about 20 seconds once your keys are in. Safari on a real iPhone is also untested: do step 4 early.
+Not yet run against the real services (no keys in the development environment): Deepgram, Claude, Gmail, Supabase. The Claude, Deepgram and Gmail calls are tested against stand-in servers, each service has a fallback, and **Settings > Check my setup** tests the real ones in about 20 seconds once your keys are in. Safari on a real iPhone is also untested: do step 4 early.
 
-## Morning checklist (about 30 minutes)
-
-### 0. Pick how to deploy (1 min)
-
-The code is on the `tonight-build` branch; `main` only has this README, in case the rules require code written at the event.
-
-- **Rules allow pre-built code (or you decide to use it):** merge the pull request into `main`.
-- **Keep `main` clean:** deploy the branch. In Vercel, after the import in step 3, open Settings > Environments > Production and set the branch to `tonight-build` (older UI: Settings > Git > Production Branch), then redeploy.
-
-Preview deployments are behind Vercel login by default, so use a production deployment for the demo.
+## Setup checklist (about 30 minutes)
 
 ### 1. Supabase: where your contacts live (5 min)
 
 1. supabase.com > New project (any name, any region near you, save the database password somewhere).
 2. SQL Editor > New query > paste all of `supabase/schema.sql` > Run.
-3. Project Settings > API (or API Keys): copy the **Project URL** and the **secret** key (`sb_secret_...`, or the legacy `service_role` key). Not the anon/publishable key.
+3. Project Settings > API (or API Keys): copy the **Project URL**, the **publishable** key (`sb_publishable_...`) and the **secret** key (`sb_secret_...`, or the legacy `service_role` key). The secret key goes only in server env vars, never in a `NEXT_PUBLIC_` one.
 
 Without Supabase the app still works, but contacts live in server memory and Vercel can drop them between requests. The MCP demo needs Supabase.
 
@@ -54,7 +45,7 @@ While the Google app is in Testing, the refresh token expires after 7 days. Fine
 
 ### 3. Vercel (8 min)
 
-1. vercel.com > Add New > Project > import `vlad1ator/who-was-that` > Deploy.
+1. vercel.com > Add New > Project > import `vlad1ator/who-was-that` > Deploy. Vercel deploys `main` to production, and every push to `main` redeploys.
 2. Settings > Environment Variables, add these for Production (`.env.example` explains each):
 
 | Name | Value |
@@ -143,4 +134,4 @@ Claude ◄──── /api/mcp (MCP, Bearer key): search_contacts, get_contact,
 - **Privacy**: the draft route only accepts the Together transcript (a test checks this). Visitors' data never leaves their phone except for transcription and drafting. Selfies are re-encoded (no GPS metadata). Owner pages need the passcode cookie; MCP needs its key; Supabase has RLS on with no public access.
 - **Your goals** live in `src/lib/config/owner.ts`: tiers, closers, warm lines, keyterms, signature.
 
-See `DECISIONS.md` for every call made during the overnight build.
+See `DECISIONS.md` for the decisions behind the build.
