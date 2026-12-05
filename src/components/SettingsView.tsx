@@ -4,6 +4,7 @@ import { useState } from "react";
 import { api, ApiError } from "@/client/api";
 import { useSettings, useStatus } from "@/client/hooks";
 import { clearAllLocal, saveSettings } from "@/client/local";
+import ShareQr from "@/components/ShareQr";
 import { Banner, Button, Card, Chip, cx, Field, inputClass, Spinner, TopBar } from "@/components/ui";
 
 export default function SettingsView() {
@@ -293,6 +294,8 @@ function SettingsBody({
             <p className="text-sm text-stone-600">Then ask: “Who did I meet today, and what do I owe them?”</p>
           </Card>
         ) : null}
+
+        <ShareQr />
 
         {/* Data */}
         <Card className="space-y-3">

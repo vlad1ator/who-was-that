@@ -165,6 +165,11 @@ try {
   await page.getByPlaceholder("Passcode").fill(PASSCODE);
   await page.getByRole("button", { name: "Unlock" }).click();
   await page.getByText("Unlocked as").waitFor({ timeout: 5000 });
+  await page.getByRole("button", { name: "Show full screen for the table" }).click();
+  await page.getByRole("dialog", { name: "QR code" }).locator("svg").waitFor();
+  await shot("07b-qr");
+  await page.getByRole("dialog", { name: "QR code" }).click();
+  ok("QR code for visitors shows full screen");
   await shot("07-settings-owner");
   ok("owner unlocks with passcode");
 
