@@ -41,9 +41,10 @@ async function deepgram(
       method: "POST",
       headers: {
         Authorization: `Token ${process.env.DEEPGRAM_API_KEY}`,
-        "Content-Type": mimeType || "audio/mp4",
+        "Content-Type": (mimeType || "audio/mp4").split(";")[0].trim(),
       },
       body: audio,
+      signal: AbortSignal.timeout(15_000),
     });
 
   let res = await call(keyterms);

@@ -183,6 +183,12 @@ try {
   await shot("08-review-owner");
   ok("owner draft has signature and about-me");
 
+  await page.getByRole("button", { name: "Re-record" }).click();
+  await record(1.5);
+  await page.getByLabel("Email").waitFor({ timeout: 20_000 });
+  if (!(await page.getByText("Marcus Lee <marcus@example.com>").count())) throw new Error("Re-record lost the typed name and email");
+  ok("re-record keeps the typed name and email and returns to review");
+
   await page.getByRole("button", { name: "Send", exact: true }).click();
   await page.getByText("Sent to Marcus Lee").waitFor({ timeout: 15_000 });
   await page.getByText(/demo mode, nothing was really sent/).waitFor();

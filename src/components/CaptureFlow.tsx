@@ -132,6 +132,11 @@ export default function CaptureFlow() {
   const [visitorName, setVisitorName] = useState("");
 
   const recRef = useRef<VoiceRecorder | null>(null);
+  // True while the mic is starting (Safari may be showing its permission prompt).
+  const startingRef = useRef(false);
+  const stopWhenStarted = useRef(false);
+  // Re-record keeps the name, email and selfie they already typed.
+  const rerecordRef = useRef(false);
   const tickRef = useRef<number | null>(null);
   const selfieInput = useRef<HTMLInputElement | null>(null);
   const jobSeq = useRef(0);
@@ -177,22 +182,48 @@ export default function CaptureFlow() {
       setError("Add your name first, so the email is signed by you.");
       return;
     }
+    if (startingRef.current || recRef.current) return;
     const rec = new VoiceRecorder();
-    recRef.current = rec;
+    startingRef.current = true;
+    stopWhenStarted.current = false;
     try {
       await rec.start();
     } catch {
-      recRef.current = null;
       setError("Microphone blocked. Allow it for this site in Safari settings (aA button), then try again.");
       return;
+    } finally {
+      startingRef.current = false;
     }
+    if (stopWhenStarted.current) {
+      // The finger lifted while Safari asked for the mic. Don't record by surprise.
+      stopWhenStarted.current = false;
+      rec.cancel();
+      setError(null);
+      setStep("idle");
+      return;
+    }
+    recRef.current = rec;
     if (mode === "together") {
-      const c = emptyCapture(eventName);
-      setCap(c);
+      const keep = rerecordRef.current;
+      setCap((prev) =>
+        keep
+          ? {
+              ...emptyCapture(eventName),
+              startedAt: prev.startedAt || new Date().toISOString(),
+              lat: prev.lat,
+              lng: prev.lng,
+              theirName: prev.theirName,
+              theirEmail: prev.theirEmail,
+              selfieFull: prev.selfieFull,
+              selfieThumb: prev.selfieThumb,
+              includeSelfie: prev.includeSelfie,
+            }
+          : emptyCapture(eventName),
+      );
       setJob({ status: "idle" });
       setSentInfo(null);
       setSendError(null);
-      stampLocation();
+      if (!keep) stampLocation();
     }
     setStep("recording");
     setElapsed(0);
@@ -209,6 +240,10 @@ export default function CaptureFlow() {
   };
 
   const stopRecording = async () => {
+    if (startingRef.current) {
+      stopWhenStarted.current = true;
+      return;
+    }
     stopTicker();
     const rec = recRef.current;
     recRef.current = null;
@@ -229,7 +264,9 @@ export default function CaptureFlow() {
       return;
     }
     if (mode === "together") {
-      setStep("next");
+      const back = rerecordRef.current;
+      rerecordRef.current = false;
+      setStep(back ? "review" : "next");
       void runTogether({ blob: recording.blob });
     } else {
       setStep("private-working");
@@ -483,6 +520,7 @@ export default function CaptureFlow() {
   // ---------- helpers ----------
   const reset = () => {
     jobSeq.current++;
+    rerecordRef.current = false;
     setStep("idle");
     setJob({ status: "idle" });
     setCap(emptyCapture(eventName));
@@ -716,6 +754,7 @@ export default function CaptureFlow() {
                 className="py-2 text-sm font-semibold text-coral-700"
                 onClick={() => {
                   jobSeq.current++;
+                  rerecordRef.current = true;
                   setJob({ status: "idle" });
                   setStep("idle");
                   setMode("together");
@@ -858,8 +897,11 @@ export default function CaptureFlow() {
               disabled={typed.trim().length < 8}
               onClick={() => {
                 if (mode === "together") {
-                  if (job.status === "idle" || !cap.startedAt) setCap(emptyCapture(eventName));
-                  setStep("next");
+                  // Already handed over (typing after a failed draft or a re-record)? Go straight to review.
+                  const handedOver = !!(cap.startedAt && (cap.theirEmail || cap.theirName));
+                  if (!handedOver) setCap(emptyCapture(eventName));
+                  rerecordRef.current = false;
+                  setStep(handedOver ? "review" : "next");
                   void runTogether({ text: typed });
                 } else {
                   setStep("private-working");

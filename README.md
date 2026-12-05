@@ -11,7 +11,7 @@ Stack: Next.js 16 on Vercel, Deepgram nova-3 for speech, Claude Sonnet 5.5 for d
 
 ## What works tonight, what is mocked
 
-Everything runs end to end in **demo mode** with no keys: fake transcripts, a heuristic draft, a simulated send, fictional people in memory. The e2e test drives the whole flow on an iPhone-sized screen with a fake microphone (13 checks), the MCP smoke test calls every tool over HTTP, and 46 unit tests cover email assembly, tiers, dates, privacy, auth and MCP.
+Everything runs end to end in **demo mode** with no keys: fake transcripts, a heuristic draft, a simulated send, fictional people in memory. The e2e test drives the whole flow on an iPhone-sized screen with a fake microphone (14 checks), the MCP smoke test calls every tool over HTTP, and 46 unit tests cover email assembly, tiers, dates, privacy, auth and MCP.
 
 Not yet run against the real services (no keys in the build environment): Deepgram, Claude, Gmail, Supabase. Each has a fallback, and **Settings > Check my setup** tests all of them in about 20 seconds once your keys are in.
 
@@ -75,7 +75,7 @@ While the Google app is in Testing, the refresh token expires after 7 days. Fine
 1. Open your Vercel URL in **Safari** > Settings (gear, top right) > type the passcode > Unlock.
 2. **Check my setup**: every line should be green. Each red line says what to fix.
 3. **Send a test email to myself**: it should land in your Gmail inbox.
-4. Share > **Add to Home Screen**, then open it from the icon (full screen, no Safari bars).
+4. Share > **Add to Home Screen**, then open it from the icon (full screen, no Safari bars). The Home Screen app has its own storage, so unlock with the passcode once more there.
 5. Real run: Together > hold the coral button > say a recap (or tap once to start and once to stop) > Hand over the phone > type a second email address of yours > Done > read the draft > Send.
 6. Note to self > record "Strong fit, priority one, intro by Wednesday" > it lands on that person's card. Check People.
 
@@ -94,6 +94,7 @@ Then ask: "Who did I meet today, and what do I owe them?" or use the **evening_d
 
 - Lightning cable to the Mac, QuickTime Player > File > New Movie Recording > pick the iPhone as camera (mirrors the screen).
 - Focus mode on (no notifications), brightness up, Low Power Mode off.
+- Record one throwaway note right before you go up, so Safari has already asked for the microphone.
 - Plan B if the Wi-Fi dies: Settings > **Demo mode** gives fake transcripts and a simulated send, so the flow still shows.
 
 ## 90-second demo script

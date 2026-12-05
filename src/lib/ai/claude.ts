@@ -9,8 +9,9 @@ function getClient(): Anthropic {
   if (!client) {
     client = new Anthropic({
       apiKey: process.env.ANTHROPIC_API_KEY,
+      // Worst case about 30 s (two tries), then the template fallback still beats the phone's 40 s timeout.
       maxRetries: 1,
-      timeout: 25_000,
+      timeout: Number(process.env.CLAUDE_TIMEOUT_MS) || 15_000,
     });
   }
   return client;
@@ -81,8 +82,10 @@ export async function callStructured<T extends z.ZodType>(input: StructuredCallI
     } catch (err) {
       lastError = err;
       const status = (err as { status?: number }).status;
-      // Auth and rate-limit errors won't be fixed by a different request shape.
-      if (status === 401 || status === 403 || status === 429) break;
+      // Only a rejected option (400) or an unparseable answer is worth another request shape.
+      // Timeouts, network errors, auth, rate limits and outages would just burn the clock.
+      const reshapeable = status === 400 || (status === undefined && !(err instanceof Anthropic.APIConnectionError));
+      if (!reshapeable) break;
     }
   }
   throw lastError instanceof Error ? lastError : new Error(String(lastError));

@@ -47,6 +47,8 @@ export class VoiceRecorder {
       const Ctx =
         window.AudioContext || (window as unknown as { webkitAudioContext: typeof AudioContext }).webkitAudioContext;
       this.ctx = new Ctx();
+      // iOS creates it suspended when it isn't made inside the tap itself.
+      void this.ctx.resume?.().catch(() => {});
       const src = this.ctx.createMediaStreamSource(this.stream);
       this.analyser = this.ctx.createAnalyser();
       this.analyser.fftSize = 512;
