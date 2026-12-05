@@ -44,7 +44,7 @@ What was decided, by whom, and why. "Vlad" means decided in the planning chat; "
 - Location stamp (rounded to about 10 m) is on by default and can be turned off in Settings.
 - Two-tap confirm for delete and clear, instead of browser dialogs.
 - Selfie re-encoded to 1200 px JPEG (drops GPS metadata), plus a 320 px thumbnail for the card. Visitors can keep the selfie on their card, but `mailto:` can't attach it.
-- Settings has **Check my setup** (live test of every key) and **Send a test email to myself**, so the morning setup can be verified on the phone without a laptop.
+- Settings has **Check my setup** (live test of every key) and **Send a test email to myself**, so setup can be verified on the phone without a laptop.
 
 ## Things cut or deferred
 
