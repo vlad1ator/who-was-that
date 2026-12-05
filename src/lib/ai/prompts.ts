@@ -27,10 +27,12 @@ Never invent anything: no names, companies, promises, dates or details that are 
 
 Write from ${sender.firstName}'s side ("I"), addressed to the other person ("you").
 
-opener: one warm, specific sentence about what you talked about, in their words. No greeting and no name.
+opener: one warm, specific sentence about what you talked about, in their words, starting with a capital letter. No greeting and no name.
 my_promises: what ${sender.firstName} will do, each starting with a verb and keeping any timing, e.g. "introduce you to two hospital buyers by Wednesday".
 their_promises: what the other person will do, each starting with "you'll", e.g. "you'll send me the beta link".
-closer: one or two sentences following the closer rule for the category.
+next_step: the next step between you. Set agreed to true only when you both already settled a concrete plan in the conversation (for example "let's meet in Oakland with Ian next week").
+closer: one or two sentences. If next_step.agreed is true, the closer confirms that plan warmly in one sentence (for example "Looking forward to meeting you in Oakland with Ian.") and does NOT add the category's coffee or call ask. Otherwise follow the closer rule for the category.
+Say each plan or promise once. A meeting, call or coffee you both agreed on goes only in the closer, never in my_promises or their_promises: those are things one side does for the other, like sending a deck or making an intro.
 ${owner ? `Bay Area means San Francisco, Palo Alto, the Peninsula, the South Bay, the East Bay. If location is unknown, treat them as Bay Area.` : ""}
 Warm lines you may adapt when the conversation supports them (fill the braces from the transcript, skip a line if you cannot):
 ${WARM_LINES.map((l) => `- ${l}`).join("\n")}

@@ -108,7 +108,8 @@ export interface Extraction {
   category: Category;
   myPromises: { text: string; dueHint: string | null }[];
   theirPromises: { text: string; dueHint: string | null }[];
-  nextStep: { type: NextStepType; text: string | null; dueHint: string | null };
+  /** agreed: both sides already settled this plan in the conversation (a meeting, call or intro). */
+  nextStep: { type: NextStepType; text: string | null; dueHint: string | null; agreed: boolean };
   opener: string;
   closer: string;
   uncertain: string[];

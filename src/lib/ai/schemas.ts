@@ -27,6 +27,9 @@ export const ExtractionOut = z.object({
     type: z.enum(NEXT_STEP_TYPES),
     text: z.string().nullable(),
     due_hint: z.string().nullable(),
+    agreed: z
+      .boolean()
+      .describe("True only if both people already agreed on this concrete plan in the conversation (a meeting, call or intro, usually with a place, time or person). False for a suggestion or nothing."),
   }),
   opener: z.string().describe("One warm, specific sentence. No greeting, no name."),
   closer: z.string().describe("One or two sentences following the closer rules."),

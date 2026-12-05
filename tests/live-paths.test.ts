@@ -22,7 +22,7 @@ const extractionJson = {
   category: "worthstop_investor",
   my_promises: [{ text: "send you the WorthStop deck tomorrow", due_hint: "tomorrow" }],
   their_promises: [{ text: "you'll intro me to your partner who covers EV", due_hint: null }],
-  next_step: { type: "call", text: "Call next week", due_hint: "next week" },
+  next_step: { type: "call", text: "Call next week", due_hint: "next week", agreed: false },
   opener: "Loved hearing how Northline thinks about EV infrastructure — especially charging data.",
   closer: "Quick call next week?",
   uncertain: [],

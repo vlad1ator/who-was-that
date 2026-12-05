@@ -21,7 +21,7 @@ vi.mock("@/lib/ai/claude", () => ({
       category: "voice_ai_leader",
       my_promises: [{ text: "send you the deck", due_hint: null }],
       their_promises: [],
-      next_step: { type: "coffee", text: null, due_hint: null },
+      next_step: { type: "coffee", text: null, due_hint: null, agreed: false },
       opener: "Great talking about voice agents for clinics.",
       closer: "Coffee in Palo Alto next week?",
       uncertain: [],

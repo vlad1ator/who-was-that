@@ -48,5 +48,10 @@
     "id": "rambling",
     "transcript": "Um, so, like, this is, uh, Maria, she's, um, building a voice journaling app, kind of like, you know, therapy-adjacent, in Berkeley. I'll, um, send her the Deepgram, uh, keyterm trick, and she'll, like, send me the TestFlight.",
     "expect": { "category": ["voice_ai_leader", "bay_area_builder"], "name": "Maria", "minMine": 1, "minTheirs": 1, "bodyNot": [" um", " uh", "like, "] }
+  },
+  {
+    "id": "agreed-meeting",
+    "transcript": "This is Franklin, he runs social media campaigns for startups, lives in Oakland. We agreed I'll come meet him in Oakland next week with my co-founder Ian to go through how he runs his campaigns. He'll send me two examples before then.",
+    "expect": { "name": "Franklin", "maxMine": 0, "minTheirs": 1, "closerHas": ["oakland"], "bodyNot": ["coffee when we're both", "what i'll do"] }
   }
 ]

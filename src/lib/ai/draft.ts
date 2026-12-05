@@ -58,6 +58,7 @@ export function toExtraction(out: ExtractionOutT, fallbackTranscript: string): E
       type: nsType,
       text: strOrNull(out.next_step?.text),
       dueHint: strOrNull(out.next_step?.due_hint),
+      agreed: out.next_step?.agreed === true && nsType !== "none",
     },
     opener: strOrNull(out.opener) || "",
     closer: strOrNull(out.closer) || "",
@@ -72,14 +73,48 @@ export function finishDraft(
   mock: boolean,
   warning?: string,
 ): DraftResult {
-  const ext: Extraction = {
+  const ext: Extraction = applyAgreedPlan({
     ...extraction,
-    opener: extraction.opener || `Great meeting you at ${eventName} today.`,
+    opener: capitalizeFirst(extraction.opener || `Great meeting you at ${eventName} today.`),
     closer: extraction.closer || defaultCloser(sender, extraction),
-  };
+  });
   const tier = sender.kind === "owner" ? computeTier(ext.category, ext.bayArea) : null;
   const { subject, body } = assembleEmail(ext, sender, eventName);
   return { extraction: ext, tier, subject, body, mock, warning };
+}
+
+function capitalizeFirst(s: string): string {
+  return s ? s.charAt(0).toUpperCase() + s.slice(1) : s;
+}
+
+// The generic asks from the goal table. Once a plan is agreed, they would offer a second meeting.
+const GENERIC_ASKS = [
+  /\s*Coffee when we're both in SF or Palo Alto\?/gi,
+  /\s*(?:And )?[Ww]hich hackathon next\?/g,
+  /\s*Quick call next week\?/gi,
+  /\s*Intro call next week\?/gi,
+  /\s*Let's stay in touch\./gi,
+];
+
+const MEETING_PROMISE = /^(?:meet|meeting|have coffee|grab coffee|get coffee|have a coffee|catch up|hop on a call|have a call|get on a call|do a call|set up a (?:call|meeting|coffee)|see you)\b/i;
+
+/**
+ * When the conversation already agreed a plan, the email confirms it once, in the closer:
+ * drop the goal table's generic ask and drop the plan from the promise lists.
+ */
+export function applyAgreedPlan(e: Extraction): Extraction {
+  if (!e.nextStep.agreed) return e;
+  let closer = e.closer;
+  for (const re of GENERIC_ASKS) closer = closer.replace(re, "");
+  closer = closer.replace(/\s{2,}/g, " ").trim();
+  if (!closer) closer = "Looking forward to it.";
+  const notMeeting = (p: { text: string }) => !MEETING_PROMISE.test(p.text.replace(/^you'll\s+/i, ""));
+  return {
+    ...e,
+    closer,
+    myPromises: e.myPromises.filter(notMeeting),
+    theirPromises: e.theirPromises.filter(notMeeting),
+  };
 }
 
 export function defaultCloser(sender: SenderProfile, e: Pick<Extraction, "category" | "bayArea">): string {
@@ -156,7 +191,7 @@ export function mockExtraction(transcript: string): Extraction {
     category,
     myPromises: mine.slice(0, 3),
     theirPromises: theirs.slice(0, 3),
-    nextStep: { type: category === "worthstop_investor" ? "call" : category === "worthstop_partner" ? "call" : "coffee", text: null, dueHint: null },
+    nextStep: { type: category === "worthstop_investor" ? "call" : category === "worthstop_partner" ? "call" : "coffee", text: null, dueHint: null, agreed: false },
     opener: building ? `Great talking about ${topic} today.` : "Great meeting you today.",
     closer: "",
     uncertain: [],
