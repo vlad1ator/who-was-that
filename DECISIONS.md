@@ -23,7 +23,8 @@ What was decided, by whom, and why. "Vlad" means decided in the planning chat; "
 
 - **Next.js 16.5 App Router on Vercel**, Cache Components on (the create-next-app default). Pages are static shells; all data loads client-side, so the app opens instantly on stage Wi-Fi.
 - **Claude writes only the opener and closer.** Code assembles everything else (promises, about me, signature), so the structure and links are always exactly right and never hallucinated. Structured output via `messages.parse` + zod; if the API rejects an option it retries without it, then falls back to plain JSON, then to a template with a visible warning.
-- **Draft effort "low"** by default (`CLAUDE_DRAFT_EFFORT`), 25 s timeout, one retry. The draft starts while the other person types their email, which hides most of the latency.
+- **Draft effort "low"** by default (`CLAUDE_DRAFT_EFFORT`), 15 s timeout per try (`CLAUDE_TIMEOUT_MS`), one retry, so the template fallback shows within about 30 s, before the phone's own 40 s limit. The request shape only changes after a 400 or an unparseable answer, never after a timeout. The draft starts while the other person types their email, which hides most of the latency.
+- **First tap on iPhone**: if the finger lifts while Safari is still asking for the microphone, the start is cancelled cleanly instead of recording by surprise. Re-record keeps the name, email and selfie already typed.
 - **Owner auth** is a passcode that sets a signed httpOnly cookie for 30 days. No accounts. Visitors need nothing.
 - **Owner email address lives only in env**, not in the public repo.
 - **Supabase** is used only from the server with the secret key; RLS is on with no policies, so the public key can read nothing. Without Supabase, a memory store (seeded with fictional people) keeps demo mode working.
