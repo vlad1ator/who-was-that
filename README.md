@@ -138,7 +138,7 @@ Claude ◄──── /api/mcp (MCP, Bearer key): search_contacts, get_contact,
 ```
 
 - **Accents**: Deepgram keyterms, a Claude clean-up pass that knows "world stop" means WorthStop, an editable draft, and Re-record.
-- **Speed**: the draft starts the moment you stop recording, while they type their email. Sonnet runs at low effort with a 25 second timeout; if Claude fails, a simple template appears with a warning.
+- **Speed**: the draft starts the moment you stop recording, while they type their email. Sonnet runs at low effort with a 15 second timeout per try (two tries at most); if Claude fails, a simple template appears with a warning.
 - **Privacy**: the draft route only accepts the Together transcript (a test checks this). Visitors' data never leaves their phone except for transcription and drafting. Selfies are re-encoded (no GPS metadata). Owner pages need the passcode cookie; MCP needs its key; Supabase has RLS on with no public access.
 - **Your goals** live in `src/lib/config/owner.ts`: tiers, closers, warm lines, keyterms, signature.
 
