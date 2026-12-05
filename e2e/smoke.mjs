@@ -138,6 +138,7 @@ try {
 
   await page.getByRole("button", { name: "Open in Mail" }).click();
   await page.getByText("Opened in Mail").waitFor({ timeout: 5000 });
+  await page.waitForTimeout(600); // let the checkmark animation finish
   await shot("05-sent-visitor");
   ok("visitor sends through Mail (mailto)");
 
@@ -192,6 +193,7 @@ try {
   await page.getByRole("button", { name: "Send", exact: true }).click();
   await page.getByText("Sent to Marcus Lee").waitFor({ timeout: 15_000 });
   await page.getByText(/demo mode, nothing was really sent/).waitFor();
+  await page.waitForTimeout(600);
   await shot("09-sent-owner");
   ok("owner send goes through the (mock) Gmail route");
 
