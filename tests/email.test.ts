@@ -48,6 +48,38 @@ describe("assembleEmail", () => {
   });
 });
 
+describe("about-me links", () => {
+  it("plain text puts the domain in parentheses after each name", () => {
+    const { body } = assembleEmail(extraction, owner, "Claude hackathon");
+    expect(body).toContain(
+      "About me: I run AI House (theaihouse.ai), a founder community in Palo Alto and San Francisco, and I'm a co-founder of WorthStop (getworthstop.com).",
+    );
+    expect(body).toContain("linkedin.com/in/vladkuznetsov\ncalendly.com/vladiator");
+  });
+
+  it("HTML links the names themselves and keeps the signature clickable", () => {
+    const { body } = assembleEmail(extraction, owner, "Claude hackathon");
+    const html = bodyToHtml(fillName(body, "Priya"));
+    expect(html).toContain('<a href="https://theaihouse.ai">AI House</a>, a founder community');
+    expect(html).toContain('co-founder of <a href="https://getworthstop.com">WorthStop</a>.');
+    expect(html).not.toContain("(theaihouse.ai)");
+    expect(html).not.toContain("(getworthstop.com)");
+    expect(html).toContain('<a href="https://linkedin.com/in/vladkuznetsov">linkedin.com/in/vladkuznetsov</a>');
+    expect(html).toContain('<a href="https://calendly.com/vladiator">calendly.com/vladiator</a>');
+  });
+
+  it("still links the names if the domains were edited out of the About me line", () => {
+    const html = bodyToHtml("Hi Priya,\n\nAbout me: I run AI House and co-founded WorthStop.\n\nVlad");
+    expect(html).toContain('<a href="https://theaihouse.ai">AI House</a>');
+    expect(html).toContain('<a href="https://getworthstop.com">WorthStop</a>');
+  });
+
+  it("visitors get no owner links", () => {
+    const v = { ...visitor, aboutMe: "I build voice tools." };
+    expect(assembleEmail(extraction, v, "x").body).not.toContain("(");
+  });
+});
+
 describe("text helpers", () => {
   it("sanitizeText replaces dashes and markdown", () => {
     expect(sanitizeText("Great chat — **really** good")).toBe("Great chat, really good");

@@ -132,7 +132,14 @@ export interface SenderProfile {
   name: string;
   firstName: string;
   aboutMe: string | null;
+  /** Names in the about-me line that link somewhere, e.g. WorthStop -> https://getworthstop.com */
+  aboutLinks?: NamedLink[];
   signature: string[];
+}
+
+export interface NamedLink {
+  name: string;
+  url: string;
 }
 
 export interface DraftResult {

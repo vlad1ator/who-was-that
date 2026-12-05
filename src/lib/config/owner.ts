@@ -2,7 +2,7 @@
 // Nothing here is secret. The sending address comes from the OWNER_FROM_EMAIL env var
 // so it never sits in the public repo.
 
-import type { Category, SenderProfile, Tier } from "@/lib/types";
+import type { Category, NamedLink, SenderProfile, Tier } from "@/lib/types";
 
 export const OWNER = {
   name: process.env.OWNER_NAME || "Vlad Kuznetsov",
@@ -18,6 +18,15 @@ export const OWNER = {
   fromEmail: process.env.OWNER_FROM_EMAIL || "",
 } as const;
 
+/**
+ * Names in the about-me line that become links: real links in the HTML email,
+ * "Name (domain)" in the plain text.
+ */
+export const ABOUT_LINKS: NamedLink[] = [
+  { name: "AI House", url: "https://theaihouse.ai" },
+  { name: "WorthStop", url: "https://getworthstop.com" },
+];
+
 export const DEFAULT_EVENT_NAME = process.env.DEFAULT_EVENT_NAME || "Claude hackathon";
 
 export function ownerSender(): SenderProfile {
@@ -26,6 +35,7 @@ export function ownerSender(): SenderProfile {
     name: OWNER.name,
     firstName: OWNER.firstName,
     aboutMe: OWNER.aboutMe,
+    aboutLinks: ABOUT_LINKS.map((l) => ({ ...l })),
     signature: [...OWNER.signature],
   };
 }
