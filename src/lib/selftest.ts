@@ -144,12 +144,12 @@ async function checkGmail(fetchImpl: typeof fetch): Promise<CheckResult> {
 
 async function checkSupabase(): Promise<CheckResult> {
   const service = "Supabase (contacts)";
-  const vars = ["SUPABASE_URL", "SUPABASE_SERVICE_ROLE_KEY"].filter((k) => !process.env[k]);
+  const vars = ["SUPABASE_SERVICE_ROLE_KEY"].concat(process.env.SUPABASE_URL || process.env.NEXT_PUBLIC_SUPABASE_URL ? [] : ["NEXT_PUBLIC_SUPABASE_URL"]).filter((k) => !process.env[k]);
   if (vars.length) {
     return missing(service, vars.join(", "), "Without Supabase, contacts live in server memory and can vanish. Follow the Supabase steps in the README.");
   }
   try {
-    const db = createClient(process.env.SUPABASE_URL!, process.env.SUPABASE_SERVICE_ROLE_KEY!, {
+    const db = createClient((process.env.SUPABASE_URL || process.env.NEXT_PUBLIC_SUPABASE_URL)!, process.env.SUPABASE_SERVICE_ROLE_KEY!, {
       auth: { persistSession: false, autoRefreshToken: false },
     });
     const results = await Promise.all(

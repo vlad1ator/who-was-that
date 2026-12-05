@@ -109,7 +109,7 @@ export class SupabaseStore implements Store {
   readonly kind = "supabase" as const;
   private db: SupabaseClient;
 
-  constructor(url = process.env.SUPABASE_URL!, key = process.env.SUPABASE_SERVICE_ROLE_KEY!) {
+  constructor(url = (process.env.SUPABASE_URL || process.env.NEXT_PUBLIC_SUPABASE_URL)!, key = process.env.SUPABASE_SERVICE_ROLE_KEY!) {
     this.db = createClient(url, key, { auth: { persistSession: false, autoRefreshToken: false } });
   }
 

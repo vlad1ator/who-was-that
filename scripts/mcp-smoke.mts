@@ -48,7 +48,7 @@ try {
     url = `http://127.0.0.1:${port}/api/mcp`;
     server = spawn(process.execPath, ["node_modules/next/dist/bin/next", "start", "-p", String(port), "-H", "127.0.0.1"], {
       detached: true,
-      env: { ...process.env, MOCK_MODE: "1", MCP_API_KEY: key, SUPABASE_URL: "", SUPABASE_SERVICE_ROLE_KEY: "" },
+      env: { ...process.env, MOCK_MODE: "1", MCP_API_KEY: key, SUPABASE_URL: "", NEXT_PUBLIC_SUPABASE_URL: "", SUPABASE_SERVICE_ROLE_KEY: "" },
       stdio: ["ignore", "ignore", "inherit"],
     });
     const start = Date.now();

@@ -39,7 +39,7 @@ export function gmailLive(req?: Request | null): boolean {
 
 /** The store is never request-switchable: data must not split between two stores. */
 export function storeLive(): boolean {
-  return !mockModeForced() && has("SUPABASE_URL", "SUPABASE_SERVICE_ROLE_KEY");
+  return !mockModeForced() && !!(process.env.SUPABASE_URL || process.env.NEXT_PUBLIC_SUPABASE_URL) && has("SUPABASE_SERVICE_ROLE_KEY");
 }
 
 export function mcpEnabled(): boolean {

@@ -65,7 +65,8 @@ While the Google app is in Testing, the refresh token expires after 7 days. Fine
 | `DEEPGRAM_API_KEY` | from the Deepgram console |
 | `ANTHROPIC_API_KEY` | from the Claude Console |
 | `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`, `GMAIL_REFRESH_TOKEN` | from step 2 |
-| `SUPABASE_URL`, `SUPABASE_SERVICE_ROLE_KEY` | from step 1 |
+| `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` | from step 1 (Project URL, publishable key) |
+| `SUPABASE_SERVICE_ROLE_KEY` | from step 1 (secret key, server only) |
 | `MCP_API_KEY` | 32+ random characters, for the Claude connector |
 
 3. Deployments > latest > Redeploy (env changes need a redeploy).
