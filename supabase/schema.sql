@@ -1,4 +1,4 @@
--- Who Was That? — Supabase schema.
+-- Who Was That? Supabase schema.
 -- Run once: Supabase dashboard > SQL Editor > New query > paste > Run.
 -- The app talks to these tables only from the server, with the service role key.
 -- Row Level Security is ON with no policies, so the public (anon) key can read nothing.

@@ -22,9 +22,13 @@ export function clientKey(req: Request): string {
   return fwd.split(",")[0].trim() || req.headers.get("x-real-ip") || "local";
 }
 
-/** Visitors: 12 drafts or transcriptions per 10 minutes per IP. The owner is not limited. */
+/**
+ * Visitors: VISITOR_LIMIT (default 30) calls per endpoint per 10 minutes per IP. The owner is not limited.
+ * A whole hackathon can share one Wi-Fi IP, so keep this generous; it only exists to stop a runaway loop.
+ */
 export function visitorAllowed(req: Request, bucket: string): boolean {
-  return rateLimit(`${bucket}:${clientKey(req)}`, 12, 10 * 60 * 1000);
+  const limit = Number(process.env.VISITOR_LIMIT) || 30;
+  return rateLimit(`${bucket}:${clientKey(req)}`, limit, 10 * 60 * 1000);
 }
 
 export function _resetRateLimits() {

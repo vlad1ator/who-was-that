@@ -31,7 +31,7 @@ What was decided, by whom, and why. "Vlad" means decided in the planning chat; "
 - **Five MCP tools**: search_contacts, get_contact, list_promises, add_note, mark_done, plus an evening_digest prompt. Private notes are visible to Claude through MCP (it's your own assistant) and labeled "never shared".
 - **"Today" uses the owner's timezone** (`OWNER_TZ`, default America/Los_Angeles). Vercel runs in UTC, so without this an evening demo would miss the morning's contacts.
 - **Mock mode** per service when its keys are missing, globally with `MOCK_MODE=1`, or per phone with Settings > Demo mode (sends an `x-wwt-mock` header).
-- **Rate limits** for visitors (12 per 10 minutes per IP per endpoint), in memory. Good enough for a hackathon, not for production.
+- **Rate limits** for visitors: 30 calls per endpoint per 10 minutes per IP (`VISITOR_LIMIT`), in memory. Generous because a whole venue can share one Wi-Fi IP; it only stops runaway loops. `VISITOR_MODE=0` turns visitors off entirely if costs worry you.
 
 ## Phone UX (overnight)
 
