@@ -1,0 +1,52 @@
+[
+  {
+    "id": "investor-ny",
+    "transcript": "Okay, this is Marcus Lee from Northline Capital in New York, he invests in mobility and climate. I'll send him the WorthStop deck tomorrow, and he'll intro me to his partner who covers EV.",
+    "expect": { "category": ["worthstop_investor"], "tier": 1, "name": "Marcus", "minMine": 1, "minTheirs": 1, "closerHas": ["call"], "bodyHas": ["WorthStop deck"] }
+  },
+  {
+    "id": "voice-sf",
+    "transcript": "This is Priya, she's building voice agents for clinics in San Francisco. I'll introduce her to two hospital buyers by Wednesday, and she'll send me the beta link.",
+    "expect": { "category": ["voice_ai_leader"], "tier": 1, "name": "Priya", "minMine": 1, "minTheirs": 1, "bodyHas": ["hospital buyers", "beta link"] }
+  },
+  {
+    "id": "partner-fresno",
+    "transcript": "Dana runs fleet operations for a trucking company in Fresno, about two hundred trucks. She'll check if they can pilot fuel savings this quarter, and I'll send her our one pager on Monday.",
+    "expect": { "category": ["worthstop_partner"], "tier": 2, "name": "Dana", "minMine": 1, "minTheirs": 1, "bodyHas": ["one-pager|one pager"] }
+  },
+  {
+    "id": "pm-leader-hiring",
+    "transcript": "Sofia, head of product at a fintech in Palo Alto, she's hiring AI product managers. She'll share the job description, and I'll send her my resume this week.",
+    "expect": { "category": ["ai_pm_leader"], "tier": 2, "name": "Sofia", "minMine": 1, "minTheirs": 1 }
+  },
+  {
+    "id": "builder-oakland",
+    "transcript": "Leo, a hacker from Oakland building MCP servers for robots. We said we'll team up at the next hackathon, and he'll send me his repo.",
+    "expect": { "category": ["bay_area_builder"], "tier": 3, "name": "Leo", "minTheirs": 1, "closerHas": ["hackathon"] }
+  },
+  {
+    "id": "accent-mishearing",
+    "transcript": "So this is Ken, he works on voice AI at a startup in San Jose. I run eye house in Palo Alto. I'll send him the world stop demo and invite him to the cloud hackathon next month, he'll send me his paper.",
+    "expect": { "name": "Ken", "bodyHas": ["WorthStop"], "bodyNot": ["world stop", "eye house"], "minMine": 1, "minTheirs": 1 }
+  },
+  {
+    "id": "no-promises",
+    "transcript": "Nice to meet you Jen, she's a product designer at a design tools company. We talked about Figma plugins and AI.",
+    "expect": { "name": "Jen", "maxMine": 0, "maxTheirs": 0 }
+  },
+  {
+    "id": "no-name",
+    "transcript": "Great chat about evals for LLM agents. I'll send you the eval harness link tonight and you'll try it on your support bot.",
+    "expect": { "name": null, "minMine": 1, "minTheirs": 1, "bodyNot": ["Hi Sarah", "Hi John"] }
+  },
+  {
+    "id": "many-promises",
+    "transcript": "This is Omar from Lightpath Ventures, they lead pre-seed rounds. I'll intro him to Priya by Friday and send the deck tomorrow. He'll send me their data room checklist next week and loop in his associate.",
+    "expect": { "category": ["worthstop_investor"], "tier": 1, "name": "Omar", "minMine": 2, "minTheirs": 2 }
+  },
+  {
+    "id": "rambling",
+    "transcript": "Um, so, like, this is, uh, Maria, she's, um, building a voice journaling app, kind of like, you know, therapy-adjacent, in Berkeley. I'll, um, send her the Deepgram, uh, keyterm trick, and she'll, like, send me the TestFlight.",
+    "expect": { "category": ["voice_ai_leader", "bay_area_builder"], "name": "Maria", "minMine": 1, "minTheirs": 1, "bodyNot": [" um", " uh", "like, "] }
+  }
+]
