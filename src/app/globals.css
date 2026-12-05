@@ -1,0 +1,95 @@
+@import "tailwindcss";
+
+@theme {
+  --color-coral-50: #fff5f2;
+  --color-coral-100: #ffe6df;
+  --color-coral-200: #fdc9bb;
+  --color-coral-300: #f9a48e;
+  --color-coral-400: #f6866d;
+  --color-coral-500: #f26b4f;
+  --color-coral-600: #dc5236;
+  --color-coral-700: #b53d25;
+  --color-coral-800: #8c2f1e;
+  --color-coral-900: #6a2518;
+  --font-sans: ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", Roboto,
+    "Helvetica Neue", Arial, sans-serif;
+}
+
+:root {
+  color-scheme: light;
+}
+
+html,
+body {
+  background: #fafaf9;
+  color: #1c1917;
+  -webkit-text-size-adjust: 100%;
+  -webkit-tap-highlight-color: transparent;
+}
+
+/* Respect the notch and the home indicator on iPhone. */
+.safe-top {
+  padding-top: max(env(safe-area-inset-top), 12px);
+}
+.safe-bottom {
+  padding-bottom: max(env(safe-area-inset-bottom), 16px);
+}
+
+/* Press-and-hold without iOS text selection, the callout menu or page scrolling. */
+.no-callout {
+  -webkit-touch-callout: none;
+  -webkit-user-select: none;
+  user-select: none;
+  touch-action: none;
+}
+
+@keyframes wwt-pulse {
+  0% {
+    box-shadow: 0 0 0 0 rgba(242, 107, 79, 0.45);
+  }
+  70% {
+    box-shadow: 0 0 0 28px rgba(242, 107, 79, 0);
+  }
+  100% {
+    box-shadow: 0 0 0 0 rgba(242, 107, 79, 0);
+  }
+}
+.recording-pulse {
+  animation: wwt-pulse 1.4s ease-out infinite;
+}
+
+@keyframes wwt-pop {
+  0% {
+    transform: scale(0.6);
+    opacity: 0;
+  }
+  60% {
+    transform: scale(1.08);
+    opacity: 1;
+  }
+  100% {
+    transform: scale(1);
+  }
+}
+.pop-in {
+  animation: wwt-pop 0.45s ease-out both;
+}
+
+@keyframes wwt-shimmer {
+  0% {
+    background-position: -200px 0;
+  }
+  100% {
+    background-position: 200px 0;
+  }
+}
+.shimmer {
+  background: linear-gradient(90deg, #f5f5f4 0px, #e7e5e4 60px, #f5f5f4 120px);
+  background-size: 400px 100%;
+  animation: wwt-shimmer 1.2s linear infinite;
+}
+
+textarea,
+input {
+  font-size: 16px; /* stops iOS from zooming into fields */
+}

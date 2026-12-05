@@ -1,0 +1,60 @@
+# Decisions log
+
+What was decided, by whom, and why. "Vlad" means decided in the planning chat; "overnight" means a call made during the unattended build, open to change.
+
+## Product (Vlad)
+
+- Name "Who Was That?", Coral `#F26B4F`, clean light design.
+- Two layers per contact: **Together** (recorded with them, becomes the email) and **Note to self** (private, scored against goals, never emailed).
+- Sends from personal Gmail through the Gmail API. Work email (Google Workspace) is out of scope; the sender is one env var (`OWNER_FROM_EMAIL`) plus one OAuth token, so a second sender is a small change later.
+- Email shape: "Hi {first}," / one warm opener / What I'll do / What you mentioned / About me / closer / signature. No P.S. English only. Subject: "{first} + Vlad: Claude hackathon follow-up".
+- About me: "I run AI House, a founder community in Palo Alto and San Francisco, and I'm a co-founder of WorthStop."
+- Signature: Vlad Kuznetsov / linkedin.com/in/vladkuznetsov / calendly.com/vladiator.
+- Tiers and closers: WorthStop investors (any location, "Quick call next week?"), Voice AI leaders and WorthStop partners (fleets, EV charging, fuel, travel: "Intro call next week?") are tier 1; AI PM leaders tier 2; Bay Area AI builders tier 3 ("which hackathon next?"); everyone else no tier, coffee. Non-investors outside the Bay Area drop one tier. Coffee in SF or Palo Alto is the default for Bay Area people.
+- Warm lines: "I'd love to keep going on {topic}...", "Send me anything you're reading on {topic}...", "If you're at {next event}, let's find each other."
+- Accent handling: Deepgram keyterms, Claude clean-up, editable draft, Re-record.
+- Speech to text: Deepgram nova-3 behind an adapter.
+- Visitors: data only on their phone (localStorage), send via `mailto:`.
+- Selfie stays (optional, inline in the email). LinkedIn snapshot removed.
+- Models: Sonnet 5.5 drafts, Haiku 5.5 scores private notes.
+- Code on `tonight-build` with a PR; `main` stays README-only until the rules on pre-written code are known.
+
+## Architecture (overnight)
+
+- **Next.js 16.5 App Router on Vercel**, Cache Components on (the create-next-app default). Pages are static shells; all data loads client-side, so the app opens instantly on stage Wi-Fi.
+- **Claude writes only the opener and closer.** Code assembles everything else (promises, about me, signature), so the structure and links are always exactly right and never hallucinated. Structured output via `messages.parse` + zod; if the API rejects an option it retries without it, then falls back to plain JSON, then to a template with a visible warning.
+- **Draft effort "low"** by default (`CLAUDE_DRAFT_EFFORT`), 25 s timeout, one retry. The draft starts while the other person types their email, which hides most of the latency.
+- **Owner auth** is a passcode that sets a signed httpOnly cookie for 30 days. No accounts. Visitors need nothing.
+- **Owner email address lives only in env**, not in the public repo.
+- **Supabase** is used only from the server with the secret key; RLS is on with no policies, so the public key can read nothing. Without Supabase, a memory store (seeded with fictional people) keeps demo mode working.
+- **MCP** is a stateless Streamable HTTP endpoint at `/api/mcp` using the official SDK's web-standard transport (no extra adapter package; `mcp-handler` needed a peer version that didn't exist yet). Auth: `Authorization: Bearer`, `X-API-Key`, or `?key=` as a fallback for clients that can't set headers.
+- **Five MCP tools**: search_contacts, get_contact, list_promises, add_note, mark_done, plus an evening_digest prompt. Private notes are visible to Claude through MCP (it's your own assistant) and labeled "never shared".
+- **"Today" uses the owner's timezone** (`OWNER_TZ`, default America/Los_Angeles). Vercel runs in UTC, so without this an evening demo would miss the morning's contacts.
+- **Mock mode** per service when its keys are missing, globally with `MOCK_MODE=1`, or per phone with Settings > Demo mode (sends an `x-wwt-mock` header).
+- **Rate limits** for visitors (12 per 10 minutes per IP per endpoint), in memory. Good enough for a hackathon, not for production.
+
+## Phone UX (overnight)
+
+- The record button works both ways: hold to talk (release stops), or tap to start and tap to stop. 20 second cap.
+- "Type instead" everywhere the mic could fail.
+- Handoff screen is a clean white page with only name and email, autofill off so the owner's own saved addresses don't pop up for the other person.
+- If the owner's contact save fails after the email went out, the contact is kept on the phone and People offers "Retry sync".
+- A private note goes to the person you just met (within 45 minutes); otherwise it asks "Who is this about?" with the last 8 people, or "Someone new".
+- Location stamp (rounded to about 10 m) is on by default and can be turned off in Settings.
+- Two-tap confirm for delete and clear, instead of browser dialogs.
+- Selfie re-encoded to 1200 px JPEG (drops GPS metadata), plus a 320 px thumbnail for the card. Visitors can keep the selfie on their card, but `mailto:` can't attach it.
+- Settings has **Check my setup** (live test of every key) and **Send a test email to myself**, so the morning setup can be verified on the phone without a laptop.
+
+## Things cut or deferred
+
+- LinkedIn snapshot (Vlad).
+- Work email sender (Vlad; hook only).
+- Haptics: Safari on iPhone doesn't support the Vibration API.
+- HubSpot sync: Claude can do it by combining this connector with HubSpot's own connector (needs a paid Claude plan), so no code here.
+- Offline queue for recordings: if the network is down, the error says so and "Type instead" still works; the email needs the network anyway.
+
+## Open questions for the morning
+
+- Do the hackathon rules allow code written before the event? Decides merge vs. deploying the branch.
+- Live latency of Sonnet 5.5 at low effort for the draft. If it's slow on stage Wi-Fi, set `CLAUDE_DRAFT_MODEL=claude-haiku-5-5`.
+- Deepgram keyterm support on your plan: the code retries without keyterms if Deepgram rejects them, and Check my setup reports which happened.

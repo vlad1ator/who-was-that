@@ -1,0 +1,47 @@
+import { z } from "zod";
+import { CATEGORIES, NEXT_STEP_TYPES } from "@/lib/types";
+
+// Kept free of length and range limits: structured output schemas support a subset of JSON Schema.
+// Values are checked and clamped in code after parsing.
+
+const PromiseOut = z.object({
+  text: z.string().describe("The promise as a short phrase."),
+  due_hint: z.string().nullable().describe("Timing exactly as said, like 'Wednesday' or 'next week', or null."),
+});
+
+export const ExtractionOut = z.object({
+  cleaned_transcript: z.string().describe("The transcript with obvious mishearings fixed. Nothing added."),
+  name_heard: z.string().nullable(),
+  company: z.string().nullable(),
+  role: z.string().nullable(),
+  seniority: z.string().nullable().describe("Short title signal, like 'Head of Product' or 'Founder', or null."),
+  building: z.string().nullable().describe("What they build or work on, in their own words."),
+  location: z.string().nullable(),
+  bay_area: z.boolean().nullable().describe("True if they are based in the SF Bay Area, false if clearly elsewhere, null if unknown."),
+  interests: z.array(z.string()),
+  topics: z.array(z.string()).describe("What the two of you talked about, 1 to 4 short phrases."),
+  category: z.enum(CATEGORIES),
+  my_promises: z.array(PromiseOut).describe("Things the sender will do. Each starts with a verb, e.g. 'introduce you to two hospital buyers by Wednesday'."),
+  their_promises: z.array(PromiseOut).describe("Things the other person will do. Each starts with \"you'll\", e.g. \"you'll send me the beta link\"."),
+  next_step: z.object({
+    type: z.enum(NEXT_STEP_TYPES),
+    text: z.string().nullable(),
+    due_hint: z.string().nullable(),
+  }),
+  opener: z.string().describe("One warm, specific sentence. No greeting, no name."),
+  closer: z.string().describe("One or two sentences following the closer rules."),
+  uncertain: z.array(z.string()).describe("Anything you could not make out and left out."),
+});
+export type ExtractionOutT = z.infer<typeof ExtractionOut>;
+
+export const PrivateCardOut = z.object({
+  priority: z.number().describe("1 = follow up first, 2 = soon, 3 = low."),
+  category: z.enum(CATEGORIES),
+  reason: z.string().describe("One sentence tying the priority to the owner's goals."),
+  next_action: z.string().describe("The single next action, short."),
+  due_hint: z.string().nullable(),
+  seniority: z.string().nullable(),
+  private_summary: z.string().describe("One or two sentences, private, plain."),
+  name_heard: z.string().nullable(),
+});
+export type PrivateCardOutT = z.infer<typeof PrivateCardOut>;
