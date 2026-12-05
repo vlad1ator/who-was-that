@@ -569,14 +569,19 @@ export default function CaptureFlow() {
             ) : null}
           </div>
           <div className="space-y-3">
+            {!cap.selfieThumb ? (
+              <Button
+                variant="secondary"
+                size="lg"
+                className="w-full border-2 border-coral-300 text-coral-700"
+                onClick={() => selfieInput.current?.click()}
+              >
+                <CameraIcon /> Selfie together first
+              </Button>
+            ) : null}
             <Button size="lg" className="w-full" onClick={() => setStep("handoff")}>
               Hand over the phone
             </Button>
-            {!cap.selfieThumb ? (
-              <Button variant="secondary" size="lg" className="w-full" onClick={() => selfieInput.current?.click()}>
-                Selfie together first
-              </Button>
-            ) : null}
             <button className="w-full py-2 text-sm text-stone-500" onClick={reset}>
               Cancel
             </button>
@@ -674,6 +679,31 @@ export default function CaptureFlow() {
             <div className="text-sm text-stone-500">
               From: <span className="font-semibold text-stone-900">{owner ? status.fromEmail || "your Gmail" : "your Mail app"}</span>
             </div>
+            {cap.selfieThumb ? (
+              <div className="flex items-center gap-3 text-sm">
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img src={cap.selfieThumb} alt="Selfie" className="size-14 rounded-xl object-cover" />
+                <label className="flex flex-1 items-center gap-2">
+                  <input
+                    type="checkbox"
+                    className="size-5 accent-coral-500"
+                    checked={cap.includeSelfie}
+                    onChange={(e) => setCap((c) => ({ ...c, includeSelfie: e.target.checked }))}
+                  />
+                  {owner ? "Attach the selfie" : "Keep the selfie on their card"}
+                </label>
+                <button className="font-semibold text-coral-700" onClick={() => selfieInput.current?.click()}>
+                  Retake
+                </button>
+              </div>
+            ) : (
+              <button
+                className="flex w-full items-center justify-center gap-2 rounded-2xl border-2 border-dashed border-coral-300 py-3 text-sm font-semibold text-coral-700"
+                onClick={() => selfieInput.current?.click()}
+              >
+                <CameraIcon /> Take a selfie together
+              </button>
+            )}
             {draftReady ? (
               <>
                 <input
@@ -695,20 +725,9 @@ export default function CaptureFlow() {
                 <div className="shimmer h-64 rounded-2xl" />
               </div>
             ) : null}
-            {cap.selfieThumb ? (
-              <label className="flex items-center gap-3 text-sm">
-                {/* eslint-disable-next-line @next/next/no-img-element */}
-                <img src={cap.selfieThumb} alt="Selfie" className="size-14 rounded-xl object-cover" />
-                <input
-                  type="checkbox"
-                  className="size-5 accent-coral-500"
-                  checked={cap.includeSelfie}
-                  onChange={(e) => setCap((c) => ({ ...c, includeSelfie: e.target.checked }))}
-                />
-                {owner ? "Attach the selfie" : "Keep the selfie (Mail links can't attach photos)"}
-              </label>
-            ) : null}
           </Card>
+
+          <SelfieInput inputRef={selfieInput} onFile={onSelfie} />
 
           {sendError ? (
             <Banner tone="red">
@@ -1029,6 +1048,19 @@ function JobLine({ job }: { job: Job }) {
         </Chip>
       ) : null}
     </div>
+  );
+}
+
+function CameraIcon() {
+  return (
+    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" aria-hidden>
+      <path
+        d="M4 8.5A2.5 2.5 0 0 1 6.5 6h1.6l1.2-1.8A1.5 1.5 0 0 1 10.5 3.5h3a1.5 1.5 0 0 1 1.2.7L15.9 6h1.6A2.5 2.5 0 0 1 20 8.5v8a2.5 2.5 0 0 1-2.5 2.5h-11A2.5 2.5 0 0 1 4 16.5v-8Z"
+        stroke="currentColor"
+        strokeWidth="2"
+      />
+      <circle cx="12" cy="12.5" r="3.2" stroke="currentColor" strokeWidth="2" />
+    </svg>
   );
 }
 

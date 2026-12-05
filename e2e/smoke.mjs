@@ -190,6 +190,12 @@ try {
   if (!(await page.getByText("Marcus Lee <marcus@example.com>").count())) throw new Error("Re-record lost the typed name and email");
   ok("re-record keeps the typed name and email and returns to review");
 
+  await page.getByRole("button", { name: "Take a selfie together" }).waitFor();
+  await page.locator('input[type="file"]').setInputFiles(new URL("../public/icon-512.png", import.meta.url).pathname);
+  await page.getByText("Attach the selfie").waitFor({ timeout: 10_000 });
+  await shot("08b-review-selfie");
+  ok("selfie can be taken from the review screen");
+
   await page.getByRole("button", { name: "Send", exact: true }).click();
   await page.getByText("Sent to Marcus Lee").waitFor({ timeout: 15_000 });
   await page.getByText(/demo mode, nothing was really sent/).waitFor();
