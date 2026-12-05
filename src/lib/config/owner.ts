@@ -115,4 +115,33 @@ export const KEYTERMS = [
   "pre-seed",
   "product manager",
   "Calendly",
+  "Oakland",
+  "Shopify",
+  "angel investor",
+  "Ian",
 ];
+
+/**
+ * Your dictionary: words speech-to-text keeps getting wrong in your accent, fixed in code
+ * before Claude or anyone sees the transcript. Add a line when you spot a new one.
+ * Each pattern matches whole words, any letter case.
+ */
+export const CORRECTIONS: [RegExp, string][] = [
+  // "th" heard as "s" or "t", plus spacing variants
+  [/\b(?:worse|worst|worth|world|wars|war|wort|worse-|worth-)\s*-?\s*(?:stop|stops|top)\b/gi, "WorthStop"],
+  [/\bworthstop\b/gi, "WorthStop"],
+  [/\b(?:eye|a\.?\s?i\.?|ay|ai)\s+(?:house|hose|haus|horse)\b/gi, "AI House"],
+  [/\b(?:an|en|in)\s*(?:thropic|tropic|sropic|srophic|trophic)\b/gi, "Anthropic"],
+  [/\b(?:ansropic|enthropic|entropic|antropic|anthropics)\b/gi, "Anthropic"],
+  [/\bauckland\b/gi, "Oakland"],
+  [/\b(?:pallo|polo|palo|pala)\s+(?:alto|auto|alta)\b/gi, "Palo Alto"],
+  [/\bshop\s*(?:if\s*(?:i|y)|a\s*fly|ify|fy)\b/gi, "Shopify"],
+  [/\bclawed\b/gi, "Claude"],
+];
+
+/** Applies CORRECTIONS to a transcript. */
+export function correctTranscript(text: string): string {
+  let out = text;
+  for (const [re, fix] of CORRECTIONS) out = out.replace(re, fix);
+  return out;
+}

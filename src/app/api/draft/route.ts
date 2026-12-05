@@ -1,3 +1,4 @@
+import { correctTranscript } from "@/lib/config/owner";
 import { extractAndDraft, MAX_TRANSCRIPT_CHARS } from "@/lib/ai/draft";
 import { isOwner } from "@/lib/auth";
 import { DEFAULT_EVENT_NAME, ownerSender } from "@/lib/config/owner";
@@ -21,7 +22,8 @@ export async function POST(req: Request) {
 
   // Only the Together transcript is accepted here. Private notes never reach this route.
   const body = await readJson<DraftBody>(req, 20_000);
-  const transcript = str(body?.transcript, MAX_TRANSCRIPT_CHARS).trim();
+  // Typed text gets the same dictionary fixes as speech.
+  const transcript = correctTranscript(str(body?.transcript, MAX_TRANSCRIPT_CHARS).trim());
   if (!transcript) return fail(400, "Nothing to draft from.");
   const eventName = str(body?.eventName, 80).trim() || DEFAULT_EVENT_NAME;
 

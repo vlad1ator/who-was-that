@@ -21,7 +21,7 @@ export function buildDraftSystemPrompt(sender: SenderProfile, eventName: string)
 
 You get a transcript of a 10 to 20 second voice note that ${sender.firstName} recorded out loud together with the other person right before saying goodbye. It says who they are, what they work on, and what each side promised.
 
-The transcript comes from speech-to-text of accented English and may contain mishearings. Fix obvious ones from context. Known terms: ${KEYTERMS.join(", ")}. For example "world stop" or "worth stop" means WorthStop, "eye house" or "A.I. house" means AI House, "cloud" next to AI talk usually means Claude.
+The transcript comes from speech-to-text of accented English and may contain mishearings. Fix obvious ones from context. Known terms: ${KEYTERMS.join(", ")}. For example "world stop", "worse stop" or "worth stop" means WorthStop, "eye house" or "A.I. house" means AI House, "cloud" next to AI talk usually means Claude, "Auckland" means Oakland. The speaker's "th" often comes out as "s" or "t", so read "sank" as "thank" and "sing" as "thing" when the context says so.
 
 Never invent anything: no names, companies, promises, dates or details that are not in the transcript. If something is unclear, leave it out and list it under "uncertain". If no promise was made, return empty promise lists.
 

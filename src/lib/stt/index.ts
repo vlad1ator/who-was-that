@@ -1,3 +1,4 @@
+import { correctTranscript } from "@/lib/config/owner";
 // Speech to text. Deepgram by default; mock mode returns canned notes.
 // To switch providers, add a function with the same signature and change `transcribe`.
 
@@ -61,7 +62,7 @@ async function deepgram(
   }
   const alt = data.results?.channels?.[0]?.alternatives?.[0];
   return {
-    transcript: (alt?.transcript || "").trim(),
+    transcript: correctTranscript((alt?.transcript || "").trim()),
     provider: "deepgram",
     mock: false,
     confidence: alt?.confidence,

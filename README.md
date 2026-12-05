@@ -11,7 +11,7 @@ Stack: Next.js 16 on Vercel, Deepgram nova-3 for speech, Claude Sonnet 5.5 for d
 
 ## What works, what is mocked
 
-Everything runs end to end in **demo mode** with no keys: fake transcripts, a heuristic draft, a simulated send, fictional people in memory. The e2e test drives the whole flow on an iPhone-sized screen with a fake microphone (15 checks), the MCP smoke test calls every tool over HTTP, and 64 unit tests cover email assembly, tiers, dates, privacy, auth, MCP, and the Claude, Deepgram and Gmail calls against stand-in servers.
+Everything runs end to end in **demo mode** with no keys: fake transcripts, a heuristic draft, a simulated send, fictional people in memory. The e2e test drives the whole flow on an iPhone-sized screen with a fake microphone (15 checks), the MCP smoke test calls every tool over HTTP, and 76 unit tests cover email assembly, tiers, dates, privacy, auth, MCP, and the Claude, Deepgram and Gmail calls against stand-in servers.
 
 Not yet run against the real services (no keys in the development environment): Deepgram, Claude, Gmail, Supabase. The Claude, Deepgram and Gmail calls are tested against stand-in servers, each service has a fallback, and **Settings > Check my setup** tests the real ones in about 20 seconds once your keys are in. Safari on a real iPhone is also untested: do step 4 early.
 
@@ -108,7 +108,7 @@ cp .env.example .env.local   # add keys to go live locally
 
 | Command | What it does |
 | --- | --- |
-| `npm test` | 64 unit tests (email, MIME, tiers, dates, privacy, auth, MCP tools, live API calls against stand-ins) |
+| `npm test` | 76 unit tests (email, MIME, tiers, dates, privacy, auth, MCP tools, live API calls against stand-ins) |
 | `npm run build && npm run test:e2e` | iPhone-sized browser run with a fake mic, screenshots in `e2e/screenshots/` |
 | `npm run test:mcp` | MCP over HTTP with the official SDK client (local, or `MCP_URL` for the deployed app) |
 | `npm run eval` | 11 tricky transcripts through the real Claude prompt (needs `ANTHROPIC_API_KEY`); `-- --mock` without it |
@@ -129,7 +129,7 @@ iPhone Safari ──► /api/transcribe ──► Deepgram nova-3 (keyterms: Wor
 Claude ◄──── /api/mcp (MCP, Bearer key): search_contacts, get_contact, list_promises, add_note, mark_done
 ```
 
-- **Accents**: Deepgram keyterms, a Claude clean-up pass that knows "world stop" means WorthStop, an editable draft, and Re-record.
+- **Accents**: Deepgram keyterms, then your own dictionary (`CORRECTIONS` in `src/lib/config/owner.ts`: "worse stop" becomes WorthStop, "Auckland" becomes Oakland, "ansropic" becomes Anthropic), then a Claude clean-up pass, an editable draft, and Re-record. Add a line to `CORRECTIONS` whenever you spot a new mishearing.
 - **Speed**: the draft starts the moment you stop recording, while they type their email. Sonnet runs at low effort with a 15 second timeout per try (two tries at most); if Claude fails, a simple template appears with a warning.
 - **Privacy**: the draft route only accepts the Together transcript (a test checks this). Visitors' data never leaves their phone except for transcription and drafting. Selfies are re-encoded (no GPS metadata). Owner pages need the passcode cookie; MCP needs its key; Supabase has RLS on with no public access.
 - **Your goals** live in `src/lib/config/owner.ts`: tiers, closers, warm lines, keyterms, signature.
