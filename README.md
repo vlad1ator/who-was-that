@@ -11,9 +11,9 @@ Stack: Next.js 16 on Vercel, Deepgram nova-3 for speech, Claude Sonnet 5.5 for d
 
 ## What works tonight, what is mocked
 
-Everything runs end to end in **demo mode** with no keys: fake transcripts, a heuristic draft, a simulated send, fictional people in memory. The e2e test drives the whole flow on an iPhone-sized screen with a fake microphone (14 checks), the MCP smoke test calls every tool over HTTP, and 46 unit tests cover email assembly, tiers, dates, privacy, auth and MCP.
+Everything runs end to end in **demo mode** with no keys: fake transcripts, a heuristic draft, a simulated send, fictional people in memory. The e2e test drives the whole flow on an iPhone-sized screen with a fake microphone (14 checks), the MCP smoke test calls every tool over HTTP, and 55 unit tests cover email assembly, tiers, dates, privacy, auth, MCP, and the Claude, Deepgram and Gmail calls against stand-in servers.
 
-Not yet run against the real services (no keys in the build environment): Deepgram, Claude, Gmail, Supabase. Each has a fallback, and **Settings > Check my setup** tests all of them in about 20 seconds once your keys are in.
+Not yet run against the real services (no keys in the build environment): Deepgram, Claude, Gmail, Supabase. The Claude, Deepgram and Gmail calls are tested against stand-in servers, each service has a fallback, and **Settings > Check my setup** tests the real ones in about 20 seconds once your keys are in. Safari on a real iPhone is also untested: do step 4 early.
 
 ## Morning checklist (about 30 minutes)
 
@@ -116,7 +116,7 @@ cp .env.example .env.local   # add keys to go live locally
 
 | Command | What it does |
 | --- | --- |
-| `npm test` | 46 unit tests (email, MIME, tiers, dates, privacy, auth, MCP tools) |
+| `npm test` | 55 unit tests (email, MIME, tiers, dates, privacy, auth, MCP tools, live API calls against stand-ins) |
 | `npm run build && npm run test:e2e` | iPhone-sized browser run with a fake mic, screenshots in `e2e/screenshots/` |
 | `npm run test:mcp` | MCP over HTTP with the official SDK client (local, or `MCP_URL` for the deployed app) |
 | `npm run eval` | 10 tricky transcripts through the real Claude prompt (needs `ANTHROPIC_API_KEY`); `-- --mock` without it |
