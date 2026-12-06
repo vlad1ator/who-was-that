@@ -22,8 +22,9 @@ vi.mock("@/lib/ai/claude", () => ({
       my_promises: [{ text: "send you the deck", due_hint: null }],
       their_promises: [],
       next_step: { type: "coffee", text: null, due_hint: null, agreed: false },
-      opener: "Great talking about voice agents for clinics.",
-      closer: "Coffee in Palo Alto next week?",
+      hook: "Your point about why clinics buy voice tools slowly stuck with me.",
+      commitments: "I'll send you the deck.",
+      ask: "Want to keep the conversation going over coffee in SF or Palo Alto?",
       uncertain: [],
     };
   }),
@@ -58,8 +59,8 @@ describe("privacy: the email side never sees the private note", () => {
     const res = await POST(req);
     expect(res.status).toBe(200);
     const data = await res.json();
-    expect(captured).toHaveLength(1);
-    expect(captured[0].system + captured[0].user).not.toContain(SECRET);
+    expect(captured.length).toBeGreaterThanOrEqual(1);
+    for (const c of captured) expect(c.system + c.user).not.toContain(SECRET);
     expect(JSON.stringify(data)).not.toContain(SECRET);
     expect(data.mock).toBe(false);
   });

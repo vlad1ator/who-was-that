@@ -24,6 +24,9 @@ export interface StructuredCallInput<T extends z.ZodType> {
   schema: T;
   maxTokens?: number;
   effort?: "low" | "medium" | "high" | null;
+  /** Per-call limits, for quick second passes. Defaults come from the client. */
+  timeoutMs?: number;
+  maxRetries?: number;
 }
 
 function extractJson(text: string): unknown {
@@ -46,28 +49,38 @@ export async function callStructured<T extends z.ZodType>(input: StructuredCallI
     messages: [{ role: "user" as const, content: input.user }],
   };
 
+  const opts = {
+    ...(input.timeoutMs ? { timeout: input.timeoutMs } : {}),
+    ...(input.maxRetries !== undefined ? { maxRetries: input.maxRetries } : {}),
+  };
   const attempts: (() => Promise<z.infer<T>>)[] = [];
 
   if (input.effort) {
     attempts.push(async () => {
-      const msg = await c.messages.parse({
-        ...base,
-        output_config: { format: zodOutputFormat(input.schema), effort: input.effort },
-      });
+      const msg = await c.messages.parse(
+        {
+          ...base,
+          output_config: { format: zodOutputFormat(input.schema), effort: input.effort },
+        },
+        opts,
+      );
       if (msg.parsed_output == null) throw new Error("Empty structured output");
       return msg.parsed_output as z.infer<T>;
     });
   }
   attempts.push(async () => {
-    const msg = await c.messages.parse({ ...base, output_config: { format: zodOutputFormat(input.schema) } });
+    const msg = await c.messages.parse({ ...base, output_config: { format: zodOutputFormat(input.schema) } }, opts);
     if (msg.parsed_output == null) throw new Error("Empty structured output");
     return msg.parsed_output as z.infer<T>;
   });
   attempts.push(async () => {
-    const msg = await c.messages.create({
-      ...base,
-      system: `${input.system}\n\nReply with one JSON object only, no prose.`,
-    });
+    const msg = await c.messages.create(
+      {
+        ...base,
+        system: `${input.system}\n\nReply with one JSON object only, no prose.`,
+      },
+      opts,
+    );
     const text = msg.content
       .map((b) => (b.type === "text" ? b.text : ""))
       .join("")

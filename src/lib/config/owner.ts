@@ -40,58 +40,71 @@ export function ownerSender(): SenderProfile {
   };
 }
 
-/** Goal categories, in the order the prompt lists them. */
-export const GOALS: Record<
-  Category,
-  { label: string; who: string; baseTier: Tier; closerRule: string }
-> = {
+/**
+ * Goal categories, in the order the prompt lists them.
+ * ask / askAway: the closing line for people in / outside the Bay Area. Deliberately topic-free:
+ * the opener already names the topic, and the ask's only job is the next step.
+ */
+export const GOALS: Record<Category, { label: string; who: string; baseTier: Tier; ask: string; askAway: string }> = {
   worthstop_investor: {
     label: "WorthStop investor",
     who: "Invests or might invest in WorthStop: angels, VCs, scouts. Any location.",
     baseTier: 1,
-    closerRule: 'Ask for a call: "Quick call next week?" Add one warm line about the topic if there is one.',
+    ask: "Quick call next week?",
+    askAway: "Quick call next week?",
   },
   voice_ai_leader: {
     label: "Voice AI leader",
     who: "Builds or leads voice AI products or companies: founders, executives, senior engineers in voice AI.",
     baseTier: 1,
-    closerRule:
-      'In the Bay Area: "Coffee when we\'re both in SF or Palo Alto?" plus one warm line about the topic. Outside the Bay Area: a warm line plus "Quick call sometime?"',
+    ask: "Want to keep the conversation going over coffee in SF or Palo Alto?",
+    askAway: "Want to keep the conversation going on a quick call?",
   },
   worthstop_partner: {
     label: "WorthStop partner",
     who: "Fleets, EV charging, fuel, travel or mobility businesses that could partner with WorthStop.",
     baseTier: 1,
-    closerRule: 'Ask for an intro call: "Intro call next week?"',
+    ask: "Intro call next week?",
+    askAway: "Intro call next week?",
   },
   ai_pm_leader: {
     label: "AI PM leader",
     who: "Product leaders in AI: heads of product, VPs, directors, hiring managers.",
     baseTier: 2,
-    closerRule:
-      'In the Bay Area: "Coffee when we\'re both in SF or Palo Alto?" plus one warm line about the topic. Outside the Bay Area: a warm line plus "Quick call sometime?"',
+    ask: "Want to keep the conversation going over coffee in SF or Palo Alto?",
+    askAway: "Want to keep the conversation going on a quick call?",
   },
   bay_area_builder: {
     label: "Bay Area AI builder",
     who: "People building AI products in the Bay Area: founders, engineers, hackers.",
     baseTier: 3,
-    closerRule: '"Coffee when we\'re both in SF or Palo Alto?" plus "Which hackathon next?"',
+    ask: "Coffee when we're both in SF or Palo Alto? And which hackathon next?",
+    askAway: "Let's stay in touch.",
   },
   other: {
     label: "Other",
     who: "Everyone else.",
     baseTier: null,
-    closerRule:
-      'In the Bay Area: "Coffee when we\'re both in SF or Palo Alto?" Outside the Bay Area: one warm line about the topic, no coffee.',
+    ask: "Coffee when we're both in SF or Palo Alto?",
+    askAway: "Let's stay in touch.",
   },
 };
 
-/** Warm lines Claude may adapt. Only use one when the conversation supports it. */
-export const WARM_LINES = [
-  "I'd love to keep going on {topic}. Your point about {detail} stuck with me.",
-  "Send me anything you're reading on {topic}, and I'll do the same.",
-  "If you're at {next event}, let's find each other.",
-];
+/** The ask for visitors and for anyone without a better one. */
+export const VISITOR_ASK = "Let's stay in touch.";
+/** The ask when the plan was already agreed and Claude's confirmation got lost. */
+export const AGREED_ASK = "Looking forward to it.";
+
+/**
+ * Optional lines Claude may adapt, each tied to one slot of the email.
+ * hook: a specific opener. commitments: only when nobody promised anything.
+ * ask: only when a next event came up in the conversation.
+ */
+export const WARM_LINES = {
+  hook: ["Your point about {detail} stuck with me."],
+  commitments: ["Send me anything good you're reading on it, and I'll do the same."],
+  ask: ["If you're at {next event}, let's find each other."],
+};
 
 /** Terms speech-to-text often mishears in Vlad's voice notes. Passed to Deepgram and to Claude. */
 export const KEYTERMS = [

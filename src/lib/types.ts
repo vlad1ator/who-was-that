@@ -110,7 +110,11 @@ export interface Extraction {
   theirPromises: { text: string; dueHint: string | null }[];
   /** agreed: both sides already settled this plan in the conversation (a meeting, call or intro). */
   nextStep: { type: NextStepType; text: string | null; dueHint: string | null; agreed: boolean };
+  /** The hook: one specific sentence about what they said. */
   opener: string;
+  /** Every promise, once, as natural sentences. Empty when nobody promised anything. */
+  commitments: string;
+  /** The ask: the next step only. */
   closer: string;
   uncertain: string[];
 }
@@ -150,6 +154,8 @@ export interface DraftResult {
   body: string; // contains {{FIRST_NAME}}
   mock: boolean;
   warning?: string;
+  /** What the quality check fixed, what is left, and whether Claude rewrote the email. */
+  quality?: { fixes: string[]; issues: string[]; rewritten: boolean };
 }
 
 export interface ServiceStatus {

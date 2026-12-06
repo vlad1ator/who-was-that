@@ -53,5 +53,15 @@
     "id": "agreed-meeting",
     "transcript": "This is Franklin, he runs social media campaigns for startups, lives in Oakland. We agreed I'll come meet him in Oakland next week with my co-founder Ian to go through how he runs his campaigns. He'll send me two examples before then.",
     "expect": { "name": "Franklin", "maxMine": 0, "minTheirs": 1, "closerHas": ["oakland"], "bodyNot": ["coffee when we're both", "what i'll do"] }
+  },
+  {
+    "id": "deck-not-twice",
+    "transcript": "This is Jordan, he's an angel investor, we talked about how he thinks about investing in consumer apps. I'll send him the pitch deck, and we said a quick call next week.",
+    "expect": { "name": "Jordan", "category": ["worthstop_investor"], "minMine": 1, "maxCount": { "deck": 1 } }
+  },
+  {
+    "id": "topic-not-twice",
+    "transcript": "This is Avery, she's building voice AI, she just built an app at the hackathon today that books dentist appointments by phone. Really impressive.",
+    "expect": { "name": "Avery", "category": ["voice_ai_leader"], "maxCount": { "voice": 1, "love": 1, "loved": 1 }, "closerNot": ["voice", "AI House", "app"] }
   }
 ]

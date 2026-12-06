@@ -29,7 +29,9 @@ describe("closers follow the goals", () => {
     expect(defaultCloser(o, { category: "worthstop_investor", bayArea: false })).toBe("Quick call next week?");
     expect(defaultCloser(o, { category: "worthstop_partner", bayArea: true })).toBe("Intro call next week?");
     expect(defaultCloser(o, { category: "bay_area_builder", bayArea: null })).toMatch(/which hackathon next/i);
-    expect(defaultCloser(o, { category: "voice_ai_leader", bayArea: false })).toBe("Let's stay in touch.");
+    expect(defaultCloser(o, { category: "voice_ai_leader", bayArea: false })).toBe("Want to keep the conversation going on a quick call?");
+    expect(defaultCloser(o, { category: "voice_ai_leader", bayArea: true })).toBe("Want to keep the conversation going over coffee in SF or Palo Alto?");
+    expect(defaultCloser(o, { category: "other", bayArea: false })).toBe("Let's stay in touch.");
   });
 });
 

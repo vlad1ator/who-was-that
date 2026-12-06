@@ -19,6 +19,7 @@ const show = process.argv.includes("--show");
 const { extractAndDraft } = await import("../src/lib/ai/draft");
 const { ownerSender } = await import("../src/lib/config/owner");
 const { fillName, firstNameOf } = await import("../src/lib/email/assemble");
+const { slotWords } = await import("../src/lib/email/quality");
 
 interface Expect {
   category?: string[];
@@ -31,6 +32,9 @@ interface Expect {
   closerHas?: string[];
   bodyHas?: string[];
   bodyNot?: string[];
+  /** Words that may appear at most this many times in the written parts. */
+  maxCount?: Record<string, number>;
+  closerNot?: string[];
 }
 const cases = JSON.parse(readFileSync("evals/cases.json", "utf8")) as { id: string; transcript: string; expect: Expect }[];
 
@@ -60,10 +64,19 @@ for (const c of cases) {
   for (const h of x.closerHas || []) checks.push([`closer has "${h}"`, (e.closer || "").toLowerCase().includes(h)]);
   for (const h of x.bodyHas || []) checks.push([`body has "${h}"`, h.split("|").some((alt) => low.includes(alt.toLowerCase()))]);
   for (const h of x.bodyNot || []) checks.push([`body lacks "${h.trim()}"`, !low.includes(h.toLowerCase())]);
+  const written = `${e.opener} ${e.commitments} ${e.closer}`.toLowerCase();
+  for (const [w, max] of Object.entries(x.maxCount || {})) {
+    const n = (written.match(new RegExp(`\\b${w.toLowerCase()}\\b`, "g")) || []).length;
+    checks.push([`"${w}" ${n}x <= ${max}`, n <= max]);
+  }
+  for (const w of x.closerNot || []) checks.push([`ask lacks "${w}"`, !(e.closer || "").toLowerCase().includes(w.toLowerCase())]);
   checks.push(["no em or en dashes", !/[—–]/.test(body)]);
   checks.push(["no P.S.", !/\bP\.?S\./.test(body)]);
-  const words = `${e.opener} ${e.closer}`.split(/\s+/).filter(Boolean).length;
-  checks.push([`opener + closer ${words} words <= 45`, words <= 45]);
+  const words = slotWords({ hook: e.opener, commitments: e.commitments, ask: e.closer });
+  checks.push([`hook + commitments + ask ${words} words <= 70`, words <= 70]);
+  checks.push(["no form labels", !/What I'll do:|What you mentioned:|About me:/.test(body)]);
+  for (const issue of d.quality?.issues || []) checks.push([`quality: ${issue}`, false]);
+  if (d.quality?.rewritten) console.log(`    (rewritten by the second pass; code fixes: ${d.quality.fixes.length})`);
   if (d.warning) checks.push([`no fallback warning (${d.warning})`, false]);
 
   const bad = checks.filter(([, ok]) => !ok);

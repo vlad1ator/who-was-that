@@ -1,8 +1,9 @@
-// Builds the follow-up email from Claude's extraction.
-// Claude writes only the opener and the closer; code assembles the rest so the
-// structure, the about-me line and the signature are always exactly right.
+// Builds the follow-up email from Claude's three parts: hook, commitments, ask.
+// Code adds the greeting, the about-me line and the signature, so those are always exactly right.
+// No section labels: the email should read like a note from a person, not a form.
 
 import { ABOUT_LINKS } from "@/lib/config/owner";
+import { buildCommitments } from "@/lib/email/quality";
 import type { Extraction, NamedLink, SenderProfile } from "@/lib/types";
 
 export const FIRST_NAME_TOKEN = "{{FIRST_NAME}}";
@@ -53,40 +54,31 @@ export function subjectTemplate(sender: SenderProfile, eventName: string): strin
   return `${FIRST_NAME_TOKEN} + ${sender.firstName}: ${ev} follow-up`;
 }
 
+/** The about-me sentence as it appears in the plain-text email, with "(domain)" after linked names. */
+export function aboutLine(sender: SenderProfile): string {
+  if (!sender.aboutMe) return "";
+  let about = sanitizeText(sender.aboutMe);
+  about = about.charAt(0).toUpperCase() + about.slice(1);
+  if (!/[.!?]$/.test(about)) about += ".";
+  return withLinkDomains(about, sender.aboutLinks || []);
+}
+
 export function assembleEmail(
-  extraction: Pick<Extraction, "opener" | "closer" | "myPromises" | "theirPromises">,
+  extraction: Pick<Extraction, "opener" | "commitments" | "closer" | "myPromises" | "theirPromises">,
   sender: SenderProfile,
   eventName: string,
 ): { subject: string; body: string } {
-  const lines: string[] = [];
-  lines.push(`Hi ${FIRST_NAME_TOKEN},`);
-  lines.push("");
-  const opener = sanitizeText(extraction.opener || "");
-  if (opener) {
-    lines.push(opener);
-    lines.push("");
-  }
-
-  const mine = joinPhrases(extraction.myPromises.map((p) => p.text));
-  const theirs = joinPhrases(extraction.theirPromises.map((p) => p.text));
-  if (mine) lines.push(`What I'll do: ${mine}`);
-  if (theirs) lines.push(`What you mentioned: ${theirs}`);
-  if (mine || theirs) lines.push("");
-
-  if (sender.aboutMe) {
-    lines.push(`About me: ${withLinkDomains(lowerFirst(sanitizeText(sender.aboutMe)), sender.aboutLinks || [])}`);
-    lines.push("");
-  }
-
-  const closer = sanitizeText(extraction.closer || "");
-  if (closer) {
-    lines.push(closer);
-    lines.push("");
-  }
-
-  for (const s of sender.signature) lines.push(s);
-
-  return { subject: subjectTemplate(sender, eventName), body: lines.join("\n") };
+  const commitments =
+    sanitizeText(extraction.commitments || "") || buildCommitments(extraction.myPromises, extraction.theirPromises);
+  const paragraphs = [
+    `Hi ${FIRST_NAME_TOKEN},`,
+    sanitizeText(extraction.opener || ""),
+    commitments,
+    aboutLine(sender),
+    sanitizeText(extraction.closer || ""),
+    sender.signature.join("\n"),
+  ].filter(Boolean);
+  return { subject: subjectTemplate(sender, eventName), body: paragraphs.join("\n\n") };
 }
 
 /** Puts the recipient's typed first name in. Without a name, falls back gracefully. */
@@ -142,8 +134,8 @@ function escapeHtml(s: string): string {
 
 /**
  * Plain text to simple, personal-looking HTML. Links become clickable.
- * "WorthStop (getworthstop.com)" becomes a link on the word WorthStop; a bare name in the
- * About me line links too, in case the domain was edited out. Other URLs and bare domains
+ * "WorthStop (getworthstop.com)" becomes a link on the word WorthStop; if the "(domain)" was
+ * edited out, the name's first mention links instead. Other URLs and bare domains
  * (the LinkedIn and Calendly lines) link as themselves.
  */
 export function bodyToHtml(
@@ -151,6 +143,12 @@ export function bodyToHtml(
   opts: { selfieCid?: string; selfieAlt?: string; namedLinks?: NamedLink[] } = {},
 ): string {
   const named = opts.namedLinks ?? ABOUT_LINKS;
+  const withDomain = new Set(
+    named
+      .filter((l) => new RegExp(`\\b${escapeRegExp(l.name)}\\s*\\(\\s*(?:https?:\\/\\/)?${escapeRegExp(displayDomain(l.url))}`).test(body))
+      .map((l) => l.name),
+  );
+  const linkedBare = new Set<string>();
   const paragraphs = body.split(/\n{2,}/);
   const htmlParas = paragraphs.map((p) => {
     const lines = p.split("\n").map((line) => {
@@ -162,7 +160,14 @@ export function bodyToHtml(
         const domain = escapeRegExp(escapeHtml(displayDomain(l.url)));
         const a = `<a href="${escapeHtml(l.url)}">${escapeHtml(l.name)}</a>`;
         escaped = escaped.replace(new RegExp(`\\b${name}\\s*\\(\\s*(?:https?:\\/\\/)?${domain}\\/?\\s*\\)`, "g"), () => hold(a));
-        if (/^About me:/.test(line)) escaped = escaped.replace(new RegExp(`\\b${name}\\b`, "g"), () => hold(a));
+        // The "(domain)" was edited out of the whole email: link the name's first mention instead.
+        if (!withDomain.has(l.name) && !linkedBare.has(l.name)) {
+          const re = new RegExp(`\\b${name}\\b`);
+          if (re.test(escaped)) {
+            escaped = escaped.replace(re, () => hold(a));
+            linkedBare.add(l.name);
+          }
+        }
       }
       escaped = escaped.replace(URL_RE, (m: string, _g: string, offset: number, whole: string) => {
         const prev = offset > 0 ? whole[offset - 1] : "";

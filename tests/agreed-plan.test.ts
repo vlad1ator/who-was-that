@@ -22,6 +22,7 @@ const base: Extraction = {
   theirPromises: [],
   nextStep: { type: "coffee", text: null, dueHint: null, agreed: false },
   opener: "Enjoyed hearing how you run social media campaigns.",
+  commitments: "",
   closer: "Coffee when we're both in SF or Palo Alto? And which hackathon next?",
   uncertain: [],
 };
@@ -57,8 +58,9 @@ describe("agreed next step", () => {
       theirPromises: [{ text: "you'll meet us in Oakland", dueHint: null }, { text: "you'll send your campaign examples", dueHint: null }],
     };
     const { body } = finishDraft(e, owner, "Claude hackathon", false);
-    expect(body).toContain("What I'll do: send you the WorthStop deck tonight.");
-    expect(body).toContain("What you mentioned: you'll send your campaign examples.");
+    expect(body).toContain("I'll send you the WorthStop deck tonight.");
+    expect(body).toContain("Thanks for offering to send your campaign examples.");
+    expect(body).not.toMatch(/meet you in Oakland with Ian\./);
     expect(body.match(/Oakland/g)).toHaveLength(1);
   });
 
@@ -79,7 +81,7 @@ describe("agreed next step", () => {
 
   it("the prompt tells Claude the rule", () => {
     const prompt = buildDraftSystemPrompt(owner, "Claude hackathon");
-    expect(prompt).toMatch(/agreed is true, the closer confirms that plan/);
-    expect(prompt).toMatch(/never in my_promises or their_promises/);
+    expect(prompt).toMatch(/If next_step.agreed is true, confirm that plan instead/);
+    expect(prompt).toMatch(/never a promise: keep it out of my_promises and their_promises/);
   });
 });

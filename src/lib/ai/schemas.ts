@@ -31,8 +31,11 @@ export const ExtractionOut = z.object({
       .boolean()
       .describe("True only if both people already agreed on this concrete plan in the conversation (a meeting, call or intro, usually with a place, time or person). False for a suggestion or nothing."),
   }),
-  opener: z.string().describe("One warm, specific sentence. No greeting, no name."),
-  closer: z.string().describe("One or two sentences following the closer rules."),
+  hook: z.string().describe("One specific sentence about something they said or do. No greeting, no name, no generic praise."),
+  commitments: z
+    .string()
+    .describe("Every promise from both sides, once, as one or two natural sentences. Empty string if nobody promised anything."),
+  ask: z.string().describe("One short sentence: the next step only. Never repeats a promise, the topic or the about-me line."),
   uncertain: z.array(z.string()).describe("Anything you could not make out and left out."),
 });
 export type ExtractionOutT = z.infer<typeof ExtractionOut>;
@@ -48,3 +51,11 @@ export const PrivateCardOut = z.object({
   name_heard: z.string().nullable(),
 });
 export type PrivateCardOutT = z.infer<typeof PrivateCardOut>;
+
+/** The second pass: the same three slots, rewritten. */
+export const RewriteOut = z.object({
+  hook: z.string(),
+  commitments: z.string(),
+  ask: z.string(),
+});
+export type RewriteOutT = z.infer<typeof RewriteOut>;

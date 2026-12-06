@@ -2,7 +2,7 @@
 
 Talk for 15 seconds with the person you just met. Hand them your phone to type their email. By the time they hand it back, a short follow-up is written and goes out from your Gmail before you say goodbye.
 
-- **Together**: record the recap out loud with them ("I'll intro you to two buyers by Wednesday, you'll send me the beta link"). Claude turns it into an email: what I'll do, what you mentioned, about me, a closer that fits your goals, your signature.
+- **Together**: record the recap out loud with them ("I'll intro you to two buyers by Wednesday, you'll send me the beta link"). Claude turns it into a short email that reads like a note from you: one specific detail they said, both sides' promises in plain sentences, your about line, an ask that fits your goals, your signature. Every fact appears once.
 - **Note to self**: after they walk away, record your honest read. Claude scores them against your goals (priority 1 to 3) and saves it to their card. It never reaches the email.
 - **Ask Claude later**: an MCP connector lets Claude answer "Who did I meet today and what do I owe them?"
 - **Visitors** (anyone else at the hackathon) can use it too. Their contacts stay on their phone and their email opens in their own Mail app.
@@ -11,7 +11,7 @@ Stack: Next.js 16 on Vercel, Deepgram nova-3 for speech, Claude Sonnet 5.5 for d
 
 ## What works, what is mocked
 
-Everything runs end to end in **demo mode** with no keys: fake transcripts, a heuristic draft, a simulated send, fictional people in memory. The e2e test drives the whole flow on an iPhone-sized screen with a fake microphone (17 checks), the MCP smoke test calls every tool over HTTP, and 76 unit tests cover email assembly, tiers, dates, privacy, auth, MCP, and the Claude, Deepgram and Gmail calls against stand-in servers.
+Everything runs end to end in **demo mode** with no keys: fake transcripts, a heuristic draft, a simulated send, fictional people in memory. The e2e test drives the whole flow on an iPhone-sized screen with a fake microphone (17 checks), the MCP smoke test calls every tool over HTTP, and 94 unit tests cover email assembly, tiers, dates, privacy, auth, MCP, and the Claude, Deepgram and Gmail calls against stand-in servers.
 
 Not yet run against the real services (no keys in the development environment): Deepgram, Claude, Gmail, Supabase. The Claude, Deepgram and Gmail calls are tested against stand-in servers, each service has a fallback, and **Settings > Check my setup** tests the real ones in about 20 seconds once your keys are in. Safari on a real iPhone is also untested: do step 4 early.
 
@@ -108,10 +108,10 @@ cp .env.example .env.local   # add keys to go live locally
 
 | Command | What it does |
 | --- | --- |
-| `npm test` | 76 unit tests (email, MIME, tiers, dates, privacy, auth, MCP tools, live API calls against stand-ins) |
+| `npm test` | 94 unit tests (email, MIME, tiers, dates, privacy, auth, MCP tools, live API calls against stand-ins) |
 | `npm run build && npm run test:e2e` | iPhone-sized browser run with a fake mic, screenshots in `e2e/screenshots/` |
 | `npm run test:mcp` | MCP over HTTP with the official SDK client (local, or `MCP_URL` for the deployed app) |
-| `npm run eval` | 11 tricky transcripts through the real Claude prompt (needs `ANTHROPIC_API_KEY`); `-- --mock` without it |
+| `npm run eval` | 13 tricky transcripts through the real Claude prompt (needs `ANTHROPIC_API_KEY`); `-- --mock` without it |
 | `npm run check:setup` | the same live key check as Settings, from your terminal with `.env.local` |
 | `npm run gmail:token` | Gmail refresh token through a Desktop OAuth client |
 | `npm run typecheck`, `npm run lint` | |
@@ -122,7 +122,8 @@ cp .env.example .env.local   # add keys to go live locally
 iPhone Safari ──► /api/transcribe ──► Deepgram nova-3 (keyterms: WorthStop, AI House, Claude...)
       │
       ├────────► /api/draft (Together only) ──► Claude Sonnet 5.5, structured output
-      │             code assembles the email: opener, What I'll do, What you mentioned, About me, closer, signature
+      │             writes hook + commitments + ask; a quality check removes repeats; Haiku rewrites if anything is left;
+      │             code adds greeting, about line, signature
       ├────────► /api/send (owner) ──► Gmail API (inline selfie), or mailto: for visitors
       ├────────► /api/private-card (Note to self) ──► Claude Haiku 5.5: priority, reason, next action
       └────────► /api/contacts ──► Supabase (RLS on, server key only)
@@ -132,6 +133,7 @@ Claude ◄──── /api/mcp (MCP, Bearer key): search_contacts, get_contact,
 - **Accents**: Deepgram keyterms, then your own dictionary (`CORRECTIONS` in `src/lib/config/owner.ts`: "worse stop" becomes WorthStop, "Auckland" becomes Oakland, "ansropic" becomes Anthropic), then a Claude clean-up pass, an editable draft, and Re-record. Add a line to `CORRECTIONS` whenever you spot a new mishearing.
 - **Speed**: the draft starts the moment you stop recording, while they type their email. Sonnet runs at low effort with a 15 second timeout per try (two tries at most); if Claude fails, a simple template appears with a warning.
 - **Privacy**: the draft route only accepts the Together transcript (a test checks this). Visitors' data never leaves their phone except for transcription and drafting. Selfies are re-encoded (no GPS metadata). Owner pages need the passcode cookie; MCP needs its key; Supabase has RLS on with no public access.
-- **Your goals** live in `src/lib/config/owner.ts`: tiers, closers, warm lines, keyterms, signature.
+- **Email quality**: each sentence has one job and every fact appears once. Claude writes three parts (a specific hook, the promises as sentences, a short ask) and sees the whole email layout, with good and bad examples. Then `src/lib/email/quality.ts` drops any closing sentence that repeats a promise, the opener's topic, a feeling word like "love" or the about-me names, and re-adds any promise Claude left out. If something is still off (a generic opener, "love" twice), one fast Haiku pass rewrites the three parts, and the result is kept only if it's better. `CLAUDE_REWRITE=0` turns that pass off.
+- **Your goals** live in `src/lib/config/owner.ts`: tiers, the ask for each goal, warm lines, keyterms, signature.
 
 See `DECISIONS.md` for the decisions behind the build.

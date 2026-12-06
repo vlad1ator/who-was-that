@@ -197,7 +197,7 @@ function SettingsBody({
             <Field label="Your name">
               <input className={inputClass} value={visitor.name} autoComplete="name" onChange={(e) => setVisitor({ ...visitor, name: e.target.value })} />
             </Field>
-            <Field label="One line about you" hint="Goes in the email as “About me”.">
+            <Field label="One line about you" hint="Goes in your emails as its own short line, before your ask.">
               <input
                 className={inputClass}
                 value={visitor.about}

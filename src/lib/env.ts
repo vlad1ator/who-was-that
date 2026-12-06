@@ -59,6 +59,8 @@ export function serviceStatus(req?: Request | null): ServiceStatus {
 export const MODELS = {
   draft: process.env.CLAUDE_DRAFT_MODEL || "claude-sonnet-5-5",
   privateNote: process.env.CLAUDE_NOTE_MODEL || "claude-haiku-5-5",
+  /** Fast second pass that rewrites an email the quality check still flags. */
+  rewrite: process.env.CLAUDE_REWRITE_MODEL || "claude-haiku-5-5",
 };
 
 export function visitorModeEnabled(): boolean {

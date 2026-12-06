@@ -23,13 +23,29 @@ const extractionJson = {
   my_promises: [{ text: "send you the WorthStop deck tomorrow", due_hint: "tomorrow" }],
   their_promises: [{ text: "you'll intro me to your partner who covers EV", due_hint: null }],
   next_step: { type: "call", text: "Call next week", due_hint: "next week", agreed: false },
-  opener: "Loved hearing how Northline thinks about EV infrastructure — especially charging data.",
-  closer: "Quick call next week?",
+  hook: "Loved hearing how Northline thinks about EV infrastructure — especially charging data.",
+  commitments: "I'll send you the WorthStop deck tomorrow, and thanks for offering the intro to your partner who covers EV.",
+  ask: "Quick call next week?",
   uncertain: [],
 };
 
-type Mode = "ok" | "reject-effort" | "slow" | "garbage-then-ok";
+// A first draft with problems code can't fix on its own: a generic opener and "love" twice.
+const needsRewrite = {
+  ...extractionJson,
+  hook: "It was great meeting you and hearing your thoughts.",
+  commitments: "I'd love to send you the WorthStop deck tomorrow, and I'd love that intro to your partner who covers EV.",
+};
+
+const rewritten = {
+  hook: "How Northline thinks about EV charging data stuck with me.",
+  commitments: "I'll send you the WorthStop deck tomorrow, and thanks for offering the intro to your partner who covers EV.",
+  ask: "Quick call next week?",
+};
+
+type Mode = "ok" | "reject-effort" | "slow" | "garbage-then-ok" | "needs-rewrite";
+type RewriteMode = "ok" | "drops-promise" | "worse" | "slow";
 let mode: Mode = "ok";
+let rewriteMode: RewriteMode = "ok";
 const requests: Record<string, unknown>[] = [];
 let server: http.Server;
 
@@ -57,6 +73,15 @@ beforeAll(async () => {
         res.writeHead(status, { "Content-Type": "application/json", "request-id": "req_test" });
         res.end(JSON.stringify(obj));
       };
+      if (String(body.system || "").includes("A checker found problems")) {
+        if (rewriteMode === "slow") return void setTimeout(() => send(200, message(JSON.stringify(rewritten))), 3000);
+        if (rewriteMode === "drops-promise") return send(200, message(JSON.stringify({ ...rewritten, commitments: "" })));
+        if (rewriteMode === "worse") {
+          return send(200, message(JSON.stringify({ hook: "Great meeting you!", commitments: needsRewrite.commitments, ask: "Great, I'd love a quick call next week?" })));
+        }
+        return send(200, message(JSON.stringify(rewritten)));
+      }
+      if (mode === "needs-rewrite") return send(200, message(JSON.stringify(needsRewrite)));
       if (mode === "slow") return void setTimeout(() => send(200, message(JSON.stringify(extractionJson))), 3000);
       if (mode === "reject-effort" && body.output_config?.effort) {
         return send(400, { type: "error", error: { type: "invalid_request_error", message: "effort not supported" } });
@@ -81,6 +106,7 @@ afterAll(() => {
 beforeEach(() => {
   requests.length = 0;
   mode = "ok";
+  rewriteMode = "ok";
 });
 
 async function draft() {
@@ -106,10 +132,54 @@ describe("Claude draft (stand-in API)", () => {
     expect(d.warning).toBeUndefined();
     expect(d.tier).toBe(1);
     expect(d.extraction.category).toBe("worthstop_investor");
-    expect(d.body).toContain("What I'll do: send you the WorthStop deck tomorrow.");
-    expect(d.body).toContain("What you mentioned: you'll intro me to your partner who covers EV.");
+    expect(d.body).toContain("I'll send you the WorthStop deck tomorrow, and thanks for offering the intro to your partner who covers EV.");
     expect(d.body).toContain("Quick call next week?");
     expect(d.body).not.toMatch(/[—–]/);
+    expect(d.body).not.toMatch(/What I'll do|About me:/);
+    expect(d.quality).toEqual({ fixes: [], issues: [], rewritten: false });
+  });
+
+  it("rewrites with Haiku when problems are left that code can't fix", async () => {
+    mode = "needs-rewrite";
+    const d = await draft();
+    expect(requests).toHaveLength(2);
+    const second = requests[1] as { model: string; system: string; messages: { content: string }[] };
+    expect(second.model).toBe("claude-haiku-5-5");
+    expect(second.messages[0].content).toMatch(/generic/);
+    expect(second.messages[0].content).toMatch(/"love" is used 2 times/);
+    expect(d.quality?.rewritten).toBe(true);
+    expect(d.quality?.issues).toEqual([]);
+    expect(d.body).toContain("How Northline thinks about EV charging data stuck with me.");
+  });
+
+  it("a rewrite can't lose a promise: code puts it back", async () => {
+    mode = "needs-rewrite";
+    rewriteMode = "drops-promise";
+    const d = await draft();
+    expect(requests).toHaveLength(2);
+    expect(d.body).toContain("WorthStop deck tomorrow");
+    expect(d.body).toMatch(/intro me to your partner who covers EV/);
+  });
+
+  it("keeps the first draft if the rewrite comes back worse", async () => {
+    mode = "needs-rewrite";
+    rewriteMode = "worse";
+    const d = await draft();
+    expect(requests).toHaveLength(2);
+    expect(d.quality?.rewritten).toBe(false);
+    expect(d.body).toContain("It was great meeting you and hearing your thoughts.");
+  });
+
+  it("keeps the first draft if the rewrite is slow", async () => {
+    mode = "needs-rewrite";
+    rewriteMode = "slow";
+    process.env.CLAUDE_REWRITE_TIMEOUT_MS = "500";
+    const t0 = Date.now();
+    const d = await draft();
+    delete process.env.CLAUDE_REWRITE_TIMEOUT_MS;
+    expect(Date.now() - t0).toBeLessThan(2500);
+    expect(d.quality?.rewritten).toBe(false);
+    expect(d.body).toContain("WorthStop deck tomorrow");
   });
 
   it("drops the effort option when the API rejects it", async () => {

@@ -17,33 +17,48 @@ const owner = ownerSender();
 const visitor: SenderProfile = { kind: "visitor", name: "Alex Rivera", firstName: "Alex", aboutMe: "", signature: ["Alex Rivera"] };
 
 const extraction = {
-  opener: "Great talking about voice agents for clinics — and hospital sales.",
-  closer: "Coffee in Palo Alto next week?",
+  opener: "Your point about hospital sales cycles — and why clinics buy slowly — stuck with me.",
+  commitments: "",
+  closer: "Coffee when we're both in SF or Palo Alto?",
   myPromises: [{ text: "Introduce you to two hospital buyers by Wednesday.", dueHint: "Wednesday" }],
   theirPromises: [{ text: "you'll send me the beta link", dueHint: null }],
 };
 
 describe("assembleEmail", () => {
-  it("builds the fixed structure with greeting token, promises, about-me, closer and signature", () => {
+  it("reads as a note: greeting, hook, promises as sentences, about line, ask, signature", () => {
     const { subject, body } = assembleEmail(extraction, owner, "Claude hackathon");
     expect(subject).toBe(`${FIRST_NAME_TOKEN} + Vlad: Claude hackathon follow-up`);
-    const lines = body.split("\n");
-    expect(lines[0]).toBe(`Hi ${FIRST_NAME_TOKEN},`);
-    expect(body).toContain("What I'll do: introduce you to two hospital buyers by Wednesday.");
-    expect(body).toContain("What you mentioned: you'll send me the beta link.");
-    expect(body).toContain("About me: I run AI House");
-    expect(body).toContain("Coffee in Palo Alto next week?");
-    expect(body.trimEnd().endsWith("calendly.com/vladiator")).toBe(true);
+    expect(body).toBe(
+      [
+        `Hi ${FIRST_NAME_TOKEN},`,
+        "Your point about hospital sales cycles, and why clinics buy slowly, stuck with me.",
+        "I'll introduce you to two hospital buyers by Wednesday. Thanks for offering to send me the beta link.",
+        "I run AI House (theaihouse.ai), a founder community in Palo Alto and San Francisco, and I'm a co-founder of WorthStop (getworthstop.com).",
+        "Coffee when we're both in SF or Palo Alto?",
+        "Vlad Kuznetsov\nlinkedin.com/in/vladkuznetsov\ncalendly.com/vladiator",
+      ].join("\n\n"),
+    );
   });
 
-  it("never contains em or en dashes and has no P.S.", () => {
+  it("has no form labels, dashes or P.S.", () => {
     const { body } = assembleEmail(extraction, owner, "Claude hackathon");
+    expect(body).not.toMatch(/What I'll do:|What you mentioned:|About me:/);
     expect(body).not.toMatch(/[—–]/);
     expect(body).not.toMatch(/P\.S\./);
   });
 
-  it("skips empty sections", () => {
-    const { body } = assembleEmail({ opener: "", closer: "", myPromises: [], theirPromises: [] }, visitor, "Demo day");
+  it("uses Claude's commitments sentence when there is one", () => {
+    const { body } = assembleEmail(
+      { ...extraction, commitments: "I'll send the buyer intros by Wednesday, and thanks for offering the beta link." },
+      owner,
+      "Claude hackathon",
+    );
+    expect(body).toContain("I'll send the buyer intros by Wednesday, and thanks for offering the beta link.");
+    expect(body).not.toContain("Thanks for offering to send me the beta link.");
+  });
+
+  it("skips empty parts", () => {
+    const { body } = assembleEmail({ opener: "", commitments: "", closer: "", myPromises: [], theirPromises: [] }, visitor, "Demo day");
     expect(body).toBe(`Hi ${FIRST_NAME_TOKEN},\n\nAlex Rivera`);
   });
 });
@@ -52,7 +67,7 @@ describe("about-me links", () => {
   it("plain text puts the domain in parentheses after each name", () => {
     const { body } = assembleEmail(extraction, owner, "Claude hackathon");
     expect(body).toContain(
-      "About me: I run AI House (theaihouse.ai), a founder community in Palo Alto and San Francisco, and I'm a co-founder of WorthStop (getworthstop.com).",
+      "I run AI House (theaihouse.ai), a founder community in Palo Alto and San Francisco, and I'm a co-founder of WorthStop (getworthstop.com).",
     );
     expect(body).toContain("linkedin.com/in/vladkuznetsov\ncalendly.com/vladiator");
   });
@@ -68,10 +83,16 @@ describe("about-me links", () => {
     expect(html).toContain('<a href="https://calendly.com/vladiator">calendly.com/vladiator</a>');
   });
 
-  it("still links the names if the domains were edited out of the About me line", () => {
-    const html = bodyToHtml("Hi Priya,\n\nAbout me: I run AI House and co-founded WorthStop.\n\nVlad");
+  it("still links the names if the domains were edited out", () => {
+    const html = bodyToHtml("Hi Priya,\n\nI run AI House and co-founded WorthStop.\n\nVlad");
     expect(html).toContain('<a href="https://theaihouse.ai">AI House</a>');
     expect(html).toContain('<a href="https://getworthstop.com">WorthStop</a>');
+  });
+
+  it("links a name once: the (domain) mention wins over an earlier bare one", () => {
+    const html = bodyToHtml("Hi Sam,\n\nYour WorthStop question was sharp.\n\nI co-founded WorthStop (getworthstop.com).");
+    expect(html.match(/href="https:\/\/getworthstop.com"/g)).toHaveLength(1);
+    expect(html).toContain("Your WorthStop question");
   });
 
   it("visitors get no owner links", () => {
