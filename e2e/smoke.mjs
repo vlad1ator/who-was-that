@@ -219,6 +219,14 @@ try {
   await shot("11-person");
   ok("person detail opens");
 
+  await page.getByRole("button", { name: "Edit", exact: true }).click();
+  await page.getByLabel("Name").fill("Marcus Leigh");
+  await page.getByRole("button", { name: "Save", exact: true }).click();
+  await page.getByText("Marcus Leigh").first().waitFor();
+  await page.reload();
+  await page.getByText("Marcus Leigh").first().waitFor({ timeout: 10_000 });
+  ok("name can be corrected on the person card and it sticks");
+
   // Direct API checks: visitors can't read the owner's contacts or send mail.
   const anon = await fetch(`${base}/api/contacts`);
   if (anon.status !== 401) throw new Error(`/api/contacts should be 401 without the cookie, got ${anon.status}`);

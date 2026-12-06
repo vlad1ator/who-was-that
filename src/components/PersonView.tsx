@@ -4,8 +4,8 @@ import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useState } from "react";
 import { api } from "@/client/api";
 import { useStatus } from "@/client/hooks";
-import { addLocalNote, deleteLocalContact, getLocalContact, setLocalPromise } from "@/client/local";
-import { Banner, Button, Card, Chip, cx, inputClass, Spinner, TopBar } from "@/components/ui";
+import { addLocalNote, deleteLocalContact, getLocalContact, setLocalPromise, updateLocalContact } from "@/client/local";
+import { Banner, Button, Card, Chip, cx, Field, inputClass, Spinner, TopBar } from "@/components/ui";
 import { formatDue } from "@/lib/dates";
 import { buildMailto, looksLikeEmail } from "@/lib/email/mailto";
 import { categoryLabel, tierLabel } from "@/lib/tiers";
@@ -21,6 +21,27 @@ export default function PersonView({ id }: { id: string }) {
   const [note, setNote] = useState("");
   const [busy, setBusy] = useState(false);
   const [armDelete, setArmDelete] = useState(false);
+  const [editing, setEditing] = useState<{ name: string; role: string; company: string } | null>(null);
+
+  const saveDetails = async () => {
+    if (!editing || !c) return;
+    const patch = {
+      name: editing.name.trim() || null,
+      role: editing.role.trim() || null,
+      company: editing.company.trim() || null,
+    };
+    setBusy(true);
+    try {
+      if (local) updateLocalContact(id, patch);
+      else await api.updateContact(id, patch);
+      setC({ ...c, ...patch });
+      setEditing(null);
+    } catch (e) {
+      setError(e instanceof Error ? e.message : "Couldn't save.");
+    } finally {
+      setBusy(false);
+    }
+  };
   const [showEmail, setShowEmail] = useState(false);
   const [showTranscript, setShowTranscript] = useState(false);
 
@@ -114,9 +135,51 @@ export default function PersonView({ id }: { id: string }) {
 
   return (
     <div className="safe-bottom flex min-h-dvh flex-col">
-      <TopBar title={c.name || "Unnamed"} back="/people" />
+      <TopBar
+        title={c.name || "Unnamed"}
+        back="/people"
+        right={
+          !editing ? (
+            <button
+              className="rounded-full px-3 py-1.5 text-sm font-semibold text-coral-700"
+              onClick={() => setEditing({ name: c.name || "", role: c.role || "", company: c.company || "" })}
+            >
+              Edit
+            </button>
+          ) : null
+        }
+      />
       <div className="flex-1 space-y-4 px-5 pb-8">
         {error ? <Banner tone="red">{error}</Banner> : null}
+
+        {editing ? (
+          <Card className="space-y-3">
+            <Field label="Name">
+              <input
+                className={inputClass}
+                value={editing.name}
+                autoCapitalize="words"
+                autoCorrect="off"
+                onChange={(e) => setEditing({ ...editing, name: e.target.value })}
+              />
+            </Field>
+            <Field label="Role">
+              <input className={inputClass} value={editing.role} onChange={(e) => setEditing({ ...editing, role: e.target.value })} />
+            </Field>
+            <Field label="Company">
+              <input className={inputClass} value={editing.company} onChange={(e) => setEditing({ ...editing, company: e.target.value })} />
+            </Field>
+            <p className="text-xs text-stone-500">Only changes this card. The email already sent stays as it was.</p>
+            <div className="flex gap-2">
+              <Button className="flex-1" disabled={busy} onClick={() => void saveDetails()}>
+                {busy ? <Spinner /> : null} Save
+              </Button>
+              <Button variant="secondary" className="flex-1" onClick={() => setEditing(null)}>
+                Cancel
+              </Button>
+            </div>
+          </Card>
+        ) : null}
 
         <div className="flex items-center gap-4">
           {c.selfieThumb ? (

@@ -11,7 +11,7 @@ Stack: Next.js 16 on Vercel, Deepgram nova-3 for speech, Claude Sonnet 5.5 for d
 
 ## What works, what is mocked
 
-Everything runs end to end in **demo mode** with no keys: fake transcripts, a heuristic draft, a simulated send, fictional people in memory. The e2e test drives the whole flow on an iPhone-sized screen with a fake microphone (16 checks), the MCP smoke test calls every tool over HTTP, and 76 unit tests cover email assembly, tiers, dates, privacy, auth, MCP, and the Claude, Deepgram and Gmail calls against stand-in servers.
+Everything runs end to end in **demo mode** with no keys: fake transcripts, a heuristic draft, a simulated send, fictional people in memory. The e2e test drives the whole flow on an iPhone-sized screen with a fake microphone (17 checks), the MCP smoke test calls every tool over HTTP, and 76 unit tests cover email assembly, tiers, dates, privacy, auth, MCP, and the Claude, Deepgram and Gmail calls against stand-in servers.
 
 Not yet run against the real services (no keys in the development environment): Deepgram, Claude, Gmail, Supabase. The Claude, Deepgram and Gmail calls are tested against stand-in servers, each service has a fallback, and **Settings > Check my setup** tests the real ones in about 20 seconds once your keys are in. Safari on a real iPhone is also untested: do step 4 early.
 
