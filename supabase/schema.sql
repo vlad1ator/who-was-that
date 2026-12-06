@@ -1,5 +1,6 @@
 -- Who Was That? Supabase schema.
 -- Run once: Supabase dashboard > SQL Editor > New query > paste > Run.
+-- Safe to run again after an update: every statement skips what already exists.
 -- The app talks to these tables only from the server, with the service role key.
 -- Row Level Security is ON with no policies, so the public (anon) key can read nothing.
 
@@ -37,6 +38,7 @@ create table if not exists public.contacts (
   email_sent_at timestamptz,
   gmail_message_id text,
   selfie_thumb text,
+  selfie_path text,
   private_note text,
   private_summary text
 );
@@ -69,3 +71,14 @@ create index if not exists notes_contact_idx on public.notes (contact_id);
 alter table public.contacts enable row level security;
 alter table public.promises enable row level security;
 alter table public.notes enable row level security;
+
+-- Added Dec 6, 2026: full-size selfies. For a database made before then, this adds the column.
+alter table public.contacts add column if not exists selfie_path text;
+
+-- Private Storage bucket for the full-size selfies (about 1200 px JPEG, one per contact).
+-- Not public: the server reads and writes with the secret key and hands the phone signed URLs
+-- that expire after an hour. Storage has RLS on and no policies here, so the public key can't list
+-- or read it. (If you skip this, the server creates the same bucket on the first upload.)
+insert into storage.buckets (id, name, public, file_size_limit, allowed_mime_types)
+values ('selfies', 'selfies', false, 3000000, array['image/jpeg'])
+on conflict (id) do update set public = false;

@@ -38,6 +38,11 @@ export function useStatus(): { status: StatusResponse | null; error: string | nu
   return { status, error, refresh };
 }
 
+/** The event new contacts are saved under: Settings first, then the server default. */
+export function eventNameFrom(settings: LocalSettings | null, status: StatusResponse | null): string {
+  return settings?.eventName?.trim() || status?.defaultEventName || "today's event";
+}
+
 export function useSettings(): LocalSettings | null {
   const [settings, setSettings] = useState<LocalSettings | null>(null);
   useEffect(() => {

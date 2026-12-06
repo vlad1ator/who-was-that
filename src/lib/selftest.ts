@@ -6,6 +6,7 @@ import Anthropic from "@anthropic-ai/sdk";
 import { createClient } from "@supabase/supabase-js";
 import { KEYTERMS } from "@/lib/config/owner";
 import { MODELS, mockModeForced } from "@/lib/env";
+import { PHOTO_BUCKET } from "@/lib/photos";
 import { deepgramUrl } from "@/lib/stt";
 
 export interface CheckResult {
@@ -171,6 +172,28 @@ async function checkSupabase(): Promise<CheckResult> {
   }
 }
 
+async function checkPhotos(): Promise<CheckResult | null> {
+  const service = "Supabase (full-size photos)";
+  const url = process.env.SUPABASE_URL || process.env.NEXT_PUBLIC_SUPABASE_URL;
+  if (!url || !process.env.SUPABASE_SERVICE_ROLE_KEY) return null; // the contacts line already says what's missing
+  const fix = "Run supabase/schema.sql again in the Supabase SQL Editor (safe to re-run).";
+  try {
+    const db = createClient(url, process.env.SUPABASE_SERVICE_ROLE_KEY, { auth: { persistSession: false, autoRefreshToken: false } });
+    const col = await db.from("contacts").select("selfie_path", { head: true, count: "exact" });
+    if (col.error) return { service, ok: false, detail: "Column selfie_path missing", hint: fix };
+    const { data, error } = await db.storage.getBucket(PHOTO_BUCKET);
+    if (error || !data) {
+      return { service, ok: false, detail: `Bucket "${PHOTO_BUCKET}" not found`, hint: `${fix} The first upload also creates it.` };
+    }
+    if (data.public) {
+      return { service, ok: false, detail: `Bucket "${PHOTO_BUCKET}" is public`, hint: "Make it private: Storage > selfies > Edit bucket > Public off." };
+    }
+    return { service, ok: true, detail: `Private bucket "${PHOTO_BUCKET}" ready.` };
+  } catch (e) {
+    return { service, ok: false, detail: (e as Error).message, hint: fix };
+  }
+}
+
 function checkOwnerAndMcp(): CheckResult[] {
   const out: CheckResult[] = [];
   const pass = process.env.OWNER_PASSCODE || "";
@@ -206,6 +229,12 @@ function checkOwnerAndMcp(): CheckResult[] {
 }
 
 export async function runSelfTest(fetchImpl: typeof fetch = fetch): Promise<{ mockForced: boolean; results: CheckResult[] }> {
-  const [dg, claude, gmail, db] = await Promise.all([checkDeepgram(fetchImpl), checkClaude(), checkGmail(fetchImpl), checkSupabase()]);
-  return { mockForced: mockModeForced(), results: [...checkOwnerAndMcp(), dg, ...claude, gmail, db] };
+  const [dg, claude, gmail, db, photos] = await Promise.all([
+    checkDeepgram(fetchImpl),
+    checkClaude(),
+    checkGmail(fetchImpl),
+    checkSupabase(),
+    checkPhotos(),
+  ]);
+  return { mockForced: mockModeForced(), results: [...checkOwnerAndMcp(), dg, ...claude, gmail, db, ...(photos ? [photos] : [])] };
 }

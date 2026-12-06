@@ -47,6 +47,7 @@ export function blankContact(input: NewContact, now = new Date()): Contact {
     emailSentAt: null,
     gmailMessageId: null,
     selfieThumb: null,
+    selfiePath: null,
     privateNote: null,
     privateSummary: null,
     ...stripUndefined(input),

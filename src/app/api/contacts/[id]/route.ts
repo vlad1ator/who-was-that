@@ -1,6 +1,7 @@
 import { isOwner } from "@/lib/auth";
 import { contactPatchFromBody, promisesFromBody } from "@/lib/contactInput";
 import { fail, json, readJson } from "@/lib/http";
+import { getPhotoStore, photoPathFor } from "@/lib/photos";
 import { getStore } from "@/lib/store";
 
 export async function GET(req: Request, ctx: RouteContext<"/api/contacts/[id]">) {
@@ -34,6 +35,14 @@ export async function PATCH(req: Request, ctx: RouteContext<"/api/contacts/[id]"
 export async function DELETE(req: Request, ctx: RouteContext<"/api/contacts/[id]">) {
   if (!isOwner(req)) return fail(401, "Unlock as the owner.");
   const { id } = await ctx.params;
-  const ok = await (await getStore()).deleteContact(id);
+  const store = await getStore();
+  const c = await store.getContact(id);
+  const ok = await store.deleteContact(id);
+  if (ok) {
+    // Best effort: a leftover photo is private and harmless, a failed delete shouldn't block this one.
+    await getPhotoStore()
+      .remove(c?.selfiePath || photoPathFor(id))
+      .catch((err) => console.error("[photo.remove]", err));
+  }
   return ok ? json({ deleted: true }) : fail(404, "Not found.");
 }

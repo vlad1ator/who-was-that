@@ -114,4 +114,15 @@ export const api = {
     call<{ note: unknown }>(`/api/contacts/${encodeURIComponent(id)}/notes`, jsonInit("POST", { text })),
   setPromise: (id: string, status: "open" | "done") =>
     call<{ promise: unknown }>(`/api/promises/${encodeURIComponent(id)}`, jsonInit("PATCH", { status })),
+
+  /** Full-size selfie: the JPEG bytes go up as-is. */
+  uploadPhoto: (id: string, jpeg: Blob) =>
+    call<{ selfiePath: string; warning?: string }>(
+      `/api/contacts/${encodeURIComponent(id)}/photo`,
+      { method: "PUT", headers: { "Content-Type": "image/jpeg" }, body: jpeg },
+      45_000,
+    ),
+  /** A short-lived URL for the full-size selfie; 404 when the contact only has a thumbnail. */
+  photoUrl: (id: string) => call<{ url: string; expiresIn: number }>(`/api/contacts/${encodeURIComponent(id)}/photo`, {}, 15_000),
+  vcardUrl: (id: string) => `/api/contacts/${encodeURIComponent(id)}/vcard`,
 };

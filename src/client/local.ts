@@ -3,6 +3,7 @@
 // Everything kept on this phone. Visitors' contacts live only here.
 // Storage can be missing or full (private mode, quota), so every call is wrapped.
 
+import { clearLocalPhotos, deleteLocalPhoto } from "@/client/photos";
 import type { ContactWithRelations, NewContact, NewPromise, Note, PromiseItem } from "@/lib/types";
 
 export interface LocalSettings {
@@ -108,6 +109,7 @@ export function createLocalContact(input: NewContact, promises: NewPromise[] = [
     emailSentAt: null,
     gmailMessageId: null,
     selfieThumb: null,
+    selfiePath: null,
     privateNote: null,
     privateSummary: null,
     ...Object.fromEntries(Object.entries(input).filter(([, v]) => v !== undefined)),
@@ -147,6 +149,7 @@ export function updateLocalContact(id: string, patch: Partial<ContactWithRelatio
 
 export function deleteLocalContact(id: string) {
   saveLocalContacts(listLocalContacts().filter((c) => c.id !== id));
+  void deleteLocalPhoto(id);
 }
 
 export function setLocalPromise(contactId: string, promiseId: string, status: "open" | "done") {
@@ -174,14 +177,16 @@ export interface UnsyncedItem {
   contact: NewContact;
   promises: NewPromise[];
   failedAt: string;
+  /** IndexedDB key of the full-size selfie kept on the phone, uploaded once the contact syncs. */
+  photoKey?: string;
 }
 
 export function listUnsynced(): UnsyncedItem[] {
   return read<UnsyncedItem[]>(UNSYNCED_KEY, []);
 }
 
-export function queueUnsynced(contact: NewContact, promises: NewPromise[]): UnsyncedItem {
-  const item: UnsyncedItem = { localId: uid(), contact, promises, failedAt: new Date().toISOString() };
+export function queueUnsynced(contact: NewContact, promises: NewPromise[], photoKey?: string): UnsyncedItem {
+  const item: UnsyncedItem = { localId: uid(), contact, promises, failedAt: new Date().toISOString(), ...(photoKey ? { photoKey } : {}) };
   const xs = listUnsynced();
   xs.push(item);
   write(UNSYNCED_KEY, xs);
@@ -203,4 +208,5 @@ export function clearAllLocal() {
   } catch {
     /* ignore */
   }
+  void clearLocalPhotos();
 }

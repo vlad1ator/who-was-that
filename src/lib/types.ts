@@ -72,7 +72,8 @@ export interface Contact {
   emailStatus: EmailStatus;
   emailSentAt: string | null;
   gmailMessageId: string | null;
-  selfieThumb: string | null; // small JPEG data URL
+  selfieThumb: string | null; // small JPEG data URL (320 px), for lists and cards
+  selfiePath: string | null; // full-size photo (about 1200 px) in photo storage; set by the server only
   privateNote: string | null; // the "Note to self" transcript, never emailed
   privateSummary: string | null;
 }

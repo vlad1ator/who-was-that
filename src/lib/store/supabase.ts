@@ -47,6 +47,7 @@ const CONTACT_FIELDS: [keyof Contact, string][] = [
   ["emailSentAt", "email_sent_at"],
   ["gmailMessageId", "gmail_message_id"],
   ["selfieThumb", "selfie_thumb"],
+  ["selfiePath", "selfie_path"],
   ["privateNote", "private_note"],
   ["privateSummary", "private_summary"],
 ];

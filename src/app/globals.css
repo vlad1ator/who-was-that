@@ -93,3 +93,35 @@ textarea,
 input {
   font-size: 16px; /* stops iOS from zooming into fields */
 }
+
+/* Search fields: our own clear button, no WebKit chrome. */
+input[type="search"] {
+  -webkit-appearance: none;
+  appearance: none;
+}
+input[type="search"]::-webkit-search-cancel-button,
+input[type="search"]::-webkit-search-decoration {
+  -webkit-appearance: none;
+  appearance: none;
+}
+
+/* Photo viewer: fades in like a sheet; no text selection or callout while pinching. */
+@keyframes wwt-viewer-in {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+.photo-viewer {
+  animation: wwt-viewer-in 0.18s ease-out both;
+  -webkit-touch-callout: none;
+  -webkit-user-select: none;
+  user-select: none;
+}
+@media (prefers-reduced-motion: reduce) {
+  .photo-viewer {
+    animation: none;
+  }
+}

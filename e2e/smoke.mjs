@@ -3,14 +3,16 @@
 //   npm run build && npm run test:e2e
 //
 // Starts `next start` on a free port (or uses E2E_BASE_URL), then walks through:
-// visitor capture -> handoff -> draft -> Open in Mail -> private note,
-// owner unlock -> capture -> Gmail send (mocked) -> People -> person detail.
+// visitor capture -> handoff -> draft -> selfie -> Open in Mail -> private note -> photo on the phone -> vCard,
+// owner unlock -> capture -> Gmail send (mocked) -> People -> person detail -> photo viewer
+// (double-tap, pinch, pan, swipe down, X) -> search and chips -> Save to Contacts.
+// Gestures go in as real touch events through the Chrome DevTools protocol.
 // Screenshots go to e2e/screenshots/.
 //
 // Env: CHROME_PATH (optional, e.g. /usr/bin/google-chrome), E2E_BASE_URL (optional), E2E_HEADED=1.
 
 import { spawn } from "node:child_process";
-import { mkdir } from "node:fs/promises";
+import { mkdir, readFile } from "node:fs/promises";
 import net from "node:net";
 import { chromium } from "playwright";
 
@@ -93,6 +95,7 @@ try {
     geolocation: { latitude: 37.4419, longitude: -122.143 },
   });
   const page = await context.newPage();
+  const cdp = await context.newCDPSession(page);
   const consoleErrors = [];
   page.on("pageerror", (e) => consoleErrors.push(String(e)));
   page.on("console", (m) => m.type() === "error" && consoleErrors.push(m.text()));
@@ -105,6 +108,41 @@ try {
     // The button pulses with the voice level, so skip Playwright's "stable" check.
     await page.getByRole("button", { name: "Stop recording" }).click({ force: true });
   };
+
+  // ---------------- touch helpers (real touch events, as on an iPhone) ----------------
+  const touch = (type, pts) =>
+    cdp.send("Input.dispatchTouchEvent", { type, touchPoints: pts.map((p, i) => ({ x: p.x, y: p.y, id: p.id ?? i, radiusX: 4, radiusY: 4, force: 1 })) });
+  const tap = async (x, y) => {
+    await touch("touchStart", [{ x, y }]);
+    await touch("touchEnd", []);
+  };
+  const doubleTap = async (x, y) => {
+    await tap(x, y);
+    await page.waitForTimeout(90);
+    await tap(x, y);
+    await page.waitForTimeout(350);
+  };
+  const drag = async (x1, y1, x2, y2, steps = 12) => {
+    await touch("touchStart", [{ x: x1, y: y1 }]);
+    for (let i = 1; i <= steps; i++) {
+      await touch("touchMove", [{ x: x1 + ((x2 - x1) * i) / steps, y: y1 + ((y2 - y1) * i) / steps }]);
+      await page.waitForTimeout(16);
+    }
+    await touch("touchEnd", []);
+  };
+  const pinch = async (cx, cy, from, to, steps = 10) => {
+    await touch("touchStart", [{ x: cx - from, y: cy, id: 0 }, { x: cx + from, y: cy, id: 1 }]);
+    for (let i = 1; i <= steps; i++) {
+      const d = from + ((to - from) * i) / steps;
+      await touch("touchMove", [{ x: cx - d, y: cy, id: 0 }, { x: cx + d, y: cy, id: 1 }]);
+      await page.waitForTimeout(16);
+    }
+    await touch("touchEnd", []);
+    await page.waitForTimeout(350);
+  };
+  const viewerImg = () => page.getByRole("dialog").locator("img");
+  const scaleOf = async () => Number(await viewerImg().getAttribute("data-scale"));
+  const pageZoom = () => page.evaluate(() => window.visualViewport?.scale ?? 1);
 
   // ---------------- visitor ----------------
   console.log("Visitor flow");
@@ -136,6 +174,9 @@ try {
   await shot("04-review-visitor");
   ok("draft fills with her name, visitor signature, no em dashes");
 
+  await page.locator('input[type="file"]').setInputFiles(new URL("../public/icon-512.png", import.meta.url).pathname);
+  await page.getByText("Keep the selfie on their card").waitFor({ timeout: 10_000 });
+
   await page.getByRole("button", { name: "Open in Mail" }).click();
   await page.getByText("Opened in Mail").waitFor({ timeout: 5000 });
   await page.waitForTimeout(600); // let the checkmark animation finish
@@ -155,6 +196,35 @@ try {
   if (visitorPeople.length !== 1) throw new Error(`Expected 1 local contact, got ${visitorPeople.length}`);
   if (!visitorPeople[0].privateNote) throw new Error("Private note not saved locally");
   ok("visitor contact lives only in localStorage");
+
+  const localPhoto = await page.evaluate(
+    (id) =>
+      new Promise((resolve) => {
+        const req = indexedDB.open("wwt");
+        req.onsuccess = () => {
+          const get = req.result.transaction("photos").objectStore("photos").get(id);
+          get.onsuccess = () => resolve(typeof get.result === "string" ? get.result.slice(0, 23) : null);
+          get.onerror = () => resolve(null);
+        };
+        req.onerror = () => resolve(null);
+      }),
+    visitorPeople[0].id,
+  );
+  if (localPhoto !== "data:image/jpeg;base64,") throw new Error(`Full-size selfie not in IndexedDB: ${localPhoto}`);
+  if (!visitorPeople[0].selfieThumb) throw new Error("Thumbnail missing on the local card");
+  ok("visitor's full-size selfie stays on the phone (IndexedDB), thumbnail on the card");
+
+  await page.goto(`${base}/people`);
+  await page.getByRole("button", { name: "Open photo of Priya Raman" }).click();
+  await page.getByRole("dialog").locator('img[data-full="1"]').waitFor({ timeout: 5000 });
+  await page.getByRole("button", { name: "Close photo" }).click();
+  await page.getByRole("dialog").waitFor({ state: "detached", timeout: 3000 });
+  await page.getByText("Priya Raman").click();
+  const [visitorCard] = await Promise.all([page.waitForEvent("download"), page.getByRole("button", { name: "Save to Contacts" }).click()]);
+  const visitorVcf = await readFile(await visitorCard.path(), "utf8");
+  if (visitorCard.suggestedFilename() !== "Priya Raman.vcf") throw new Error(`vCard name: ${visitorCard.suggestedFilename()}`);
+  if (!visitorVcf.includes("FN:Priya Raman") || !visitorVcf.includes("PHOTO;ENCODING=b;TYPE=JPEG:")) throw new Error("Visitor vCard incomplete");
+  ok("visitor opens the photo from People and saves the card to Contacts (built on the phone)");
 
   // ---------------- owner ----------------
   console.log("Owner flow");
@@ -219,6 +289,53 @@ try {
   await shot("11-person");
   ok("person detail opens");
 
+  // ---- photo viewer ----
+  await page.getByRole("button", { name: "Open photo" }).click();
+  await page.getByRole("dialog", { name: "Photo with Marcus Lee" }).waitFor();
+  await page.getByRole("dialog").locator('img[data-full="1"]').waitFor({ timeout: 8000 });
+  if ((await page.evaluate(() => getComputedStyle(document.body).position)) !== "fixed") throw new Error("Page behind the viewer can still scroll");
+  const cx = 195;
+  const cy = 422;
+  await doubleTap(cx, cy);
+  if ((await scaleOf()) < 2) throw new Error(`Double-tap should zoom in, scale ${await scaleOf()}`);
+  const before = await viewerImg().evaluate((el) => el.style.transform);
+  await drag(cx, cy, cx + 90, cy + 60);
+  await page.waitForTimeout(350);
+  const after = await viewerImg().evaluate((el) => el.style.transform);
+  if (before === after) throw new Error("Drag should pan the zoomed photo");
+  if (!(await page.getByRole("dialog").count())) throw new Error("Panning a zoomed photo closed the viewer");
+  await doubleTap(cx, cy);
+  if ((await scaleOf()) !== 1) throw new Error(`Second double-tap should zoom out, scale ${await scaleOf()}`);
+  await pinch(cx, cy, 40, 140);
+  const pinched = await scaleOf();
+  if (pinched < 1.8) throw new Error(`Pinch should zoom in, scale ${pinched}`);
+  if ((await pageZoom()) !== 1) throw new Error("The page zoomed with the photo");
+  await shot("11b-photo-zoomed");
+  await pinch(cx, cy, 140, 30);
+  if ((await scaleOf()) !== 1) throw new Error(`Pinching in should settle back at 1x, scale ${await scaleOf()}`);
+  await drag(cx, 300, cx, 620, 10);
+  await page.getByRole("dialog").waitFor({ state: "detached", timeout: 3000 });
+  if ((await page.evaluate(() => getComputedStyle(document.body).position)) === "fixed") throw new Error("Page still locked after closing");
+  ok("photo viewer: full-size photo, double-tap, pan, pinch (page stays 1x), swipe down closes");
+
+  await page.getByRole("button", { name: "Open photo" }).click();
+  await page.getByRole("dialog").waitFor();
+  await drag(cx, 500, cx, 440, 6); // a small nudge snaps back
+  await page.waitForTimeout(350);
+  if (!(await page.getByRole("dialog").count())) throw new Error("A small drag should not close the viewer");
+  await page.getByRole("button", { name: "Close photo" }).click();
+  await page.getByRole("dialog").waitFor({ state: "detached", timeout: 3000 });
+  ok("small drag snaps back, X closes");
+
+  const vcardHref = await page.getByRole("link", { name: "Save to Contacts" }).getAttribute("href");
+  const vcardRes = await page.request.get(`${base}${vcardHref}`);
+  const vcf = await vcardRes.text();
+  if (!vcardRes.headers()["content-type"]?.includes("text/vcard")) throw new Error("vCard content type");
+  if (!vcf.includes("FN:Marcus Lee") || !vcf.includes("EMAIL;TYPE=INTERNET:marcus@example.com") || !vcf.includes("PHOTO;ENCODING=b;TYPE=JPEG:")) {
+    throw new Error(`Owner vCard incomplete:\n${vcf.slice(0, 300)}`);
+  }
+  ok("Save to Contacts gives a vCard with email and photo");
+
   await page.getByRole("button", { name: "Edit", exact: true }).click();
   await page.getByLabel("Name").fill("Marcus Leigh");
   await page.getByRole("button", { name: "Save", exact: true }).click();
@@ -226,6 +343,30 @@ try {
   await page.reload();
   await page.getByText("Marcus Leigh").first().waitFor({ timeout: 10_000 });
   ok("name can be corrected on the person card and it sticks");
+
+  // ---- People: search, chips, photo from the list ----
+  await page.goto(`${base}/people`);
+  const search = page.getByLabel("Search people");
+  await search.fill("northline");
+  await page.getByText("Ethan Brooks").waitFor();
+  if (await page.getByText("Maya Goldberg").count()) throw new Error("Search by company should hide Maya");
+  await search.fill("claude hackathon voice");
+  await page.getByText("Maya Goldberg").waitFor();
+  if (await page.getByText("Ethan Brooks").count()) throw new Error("Search by event and topic should hide Ethan");
+  await page.getByRole("button", { name: "Clear search" }).click();
+  await page.getByRole("button", { name: "I owe" }).click();
+  await page.getByRole("button", { name: "This event" }).click();
+  await page.getByText(/of \d+ · Claude hackathon/).waitFor();
+  if (await page.getByText("Sam Chen").count()) throw new Error("I owe should hide people I owe nothing");
+  await page.getByText("Maya Goldberg").waitFor();
+  await shot("10b-people-filtered");
+  await page.getByRole("button", { name: "All", exact: true }).click();
+  await page.getByText("Sam Chen").waitFor();
+  await page.getByRole("button", { name: "Open photo of Marcus Leigh" }).click();
+  await page.getByRole("dialog").locator('img[data-full="1"]').waitFor({ timeout: 5000 });
+  await page.keyboard.press("Escape");
+  await page.getByRole("dialog").waitFor({ state: "detached", timeout: 3000 });
+  ok("People: search by company, event and topic; I owe + this event chips; photo opens from the list");
 
   // Direct API checks: visitors can't read the owner's contacts or send mail.
   const anon = await fetch(`${base}/api/contacts`);

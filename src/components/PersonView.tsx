@@ -3,8 +3,11 @@
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useState } from "react";
 import { api } from "@/client/api";
+import { forgetPhoto } from "@/client/fullPhoto";
 import { useStatus } from "@/client/hooks";
 import { addLocalNote, deleteLocalContact, getLocalContact, setLocalPromise, updateLocalContact } from "@/client/local";
+import { downloadLocalVCard } from "@/client/vcard";
+import { ContactPhotoViewer } from "@/components/ContactPhoto";
 import { Banner, Button, Card, Chip, cx, Field, inputClass, Spinner, TopBar } from "@/components/ui";
 import { formatDue } from "@/lib/dates";
 import { buildMailto, looksLikeEmail } from "@/lib/email/mailto";
@@ -44,6 +47,20 @@ export default function PersonView({ id }: { id: string }) {
   };
   const [showEmail, setShowEmail] = useState(false);
   const [showTranscript, setShowTranscript] = useState(false);
+  const [viewing, setViewing] = useState(false);
+  const [savingCard, setSavingCard] = useState(false);
+
+  const saveLocalCard = async () => {
+    if (!c) return;
+    setSavingCard(true);
+    try {
+      await downloadLocalVCard(c);
+    } catch {
+      setError("Couldn't make the contact card.");
+    } finally {
+      setSavingCard(false);
+    }
+  };
 
   const [tick, setTick] = useState(0);
   const reload = useCallback(() => setTick((t) => t + 1), []);
@@ -112,6 +129,7 @@ export default function PersonView({ id }: { id: string }) {
     try {
       if (local) deleteLocalContact(id);
       else await api.deleteContact(id);
+      void forgetPhoto(id);
       router.push("/people");
     } catch (e) {
       setError(e instanceof Error ? e.message : "Couldn't delete.");
@@ -183,8 +201,10 @@ export default function PersonView({ id }: { id: string }) {
 
         <div className="flex items-center gap-4">
           {c.selfieThumb ? (
-            // eslint-disable-next-line @next/next/no-img-element
-            <img src={c.selfieThumb} alt="Selfie" className="size-20 rounded-3xl object-cover" />
+            <button type="button" onClick={() => setViewing(true)} aria-label="Open photo" className="shrink-0 rounded-3xl">
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img src={c.selfieThumb} alt="Selfie" className="size-20 rounded-3xl object-cover" />
+            </button>
           ) : (
             <div className="flex size-20 items-center justify-center rounded-3xl bg-coral-100 text-3xl font-bold text-coral-700">
               {(c.name || "?").slice(0, 1).toUpperCase()}
@@ -208,6 +228,17 @@ export default function PersonView({ id }: { id: string }) {
           {owner ? <Chip>{categoryLabel(c.category)}</Chip> : null}
           {c.emailStatus === "sent" ? <Chip tone="green">Emailed</Chip> : c.emailStatus === "mailto" ? <Chip tone="green">Mail opened</Chip> : null}
         </div>
+
+        {local ? (
+          <button type="button" className={saveCardClass} disabled={savingCard} onClick={() => void saveLocalCard()}>
+            {savingCard ? <Spinner /> : <ContactCardIcon />} Save to Contacts
+          </button>
+        ) : (
+          // Opens as a contact sheet on iPhone ("Create New Contact"), photo included.
+          <a className={saveCardClass} href={api.vcardUrl(id)}>
+            <ContactCardIcon /> Save to Contacts
+          </a>
+        )}
 
         {c.building || c.topics.length ? (
           <Card className="space-y-2">
@@ -301,7 +332,21 @@ export default function PersonView({ id }: { id: string }) {
           {armDelete ? "Tap again to delete" : "Delete"}
         </Button>
       </div>
+      {viewing ? <ContactPhotoViewer c={c} local={local} onClose={() => setViewing(false)} /> : null}
     </div>
+  );
+}
+
+const saveCardClass =
+  "inline-flex min-h-11 items-center gap-2 rounded-2xl border border-stone-300 bg-white px-4 text-sm font-semibold text-stone-900 active:scale-[0.98] disabled:opacity-50";
+
+function ContactCardIcon() {
+  return (
+    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" aria-hidden>
+      <rect x="3" y="4.5" width="18" height="15" rx="3" stroke="currentColor" strokeWidth="2" />
+      <circle cx="9.5" cy="11" r="2.3" stroke="currentColor" strokeWidth="1.8" />
+      <path d="M5.8 16.5c.6-1.7 2-2.6 3.7-2.6s3.1.9 3.7 2.6M15 10h3M15 13.5h3" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" />
+    </svg>
   );
 }
 

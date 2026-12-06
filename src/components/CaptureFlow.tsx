@@ -3,7 +3,8 @@
 import Link from "next/link";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { api, ApiError, type StatusResponse } from "@/client/api";
-import { useSettings, useStatus, useWakeLock } from "@/client/hooks";
+import { savePhotoForServerContact } from "@/client/fullPhoto";
+import { eventNameFrom, useSettings, useStatus, useWakeLock } from "@/client/hooks";
 import { resizeToJpeg } from "@/client/image";
 import {
   addLocalNote,
@@ -14,6 +15,7 @@ import {
   saveSettings,
   updateLocalContact,
 } from "@/client/local";
+import { putLocalPhoto } from "@/client/photos";
 import { recordingSupported, VoiceRecorder } from "@/client/recorder";
 import { LevelBars, RecordButton } from "@/components/RecordButton";
 import { Banner, Button, Card, Chip, cx, Field, IconLink, inputClass, Spinner } from "@/components/ui";
@@ -99,7 +101,7 @@ export default function CaptureFlow() {
   const { status } = useStatus();
   const settings = useSettings();
   const owner = !!status?.owner;
-  const eventName = settings?.eventName?.trim() || status?.defaultEventName || "today's event";
+  const eventName = eventNameFrom(settings, status);
 
   const [mode, setMode] = useState<Mode>("together");
   const [step, setStep] = useState<Step>("idle");
@@ -381,18 +383,27 @@ export default function CaptureFlow() {
       building: contact.building ?? null,
       topics: contact.topics ?? [],
     };
+    // The full-size selfie (about 1200 px) is kept for the photo viewer; the card keeps the 320 px thumb.
+    const full = cap.includeSelfie ? cap.selfieFull : null;
     if (owner) {
+      let savedId: string | null = null;
       try {
-        const saved = await api.createContact(contact, promises);
-        setLast({ id: saved.contact.id, local: false, ...lastBase });
+        savedId = (await api.createContact(contact, promises)).contact.id;
       } catch {
         // Keep it on the phone and let People retry later. The email already went out.
-        queueUnsynced(contact, promises);
         const local = createLocalContact(contact, promises);
+        if (full) await putLocalPhoto(local.id, full);
+        queueUnsynced(contact, promises, full ? local.id : undefined);
         setLast({ id: local.id, local: true, ...lastBase });
+      }
+      if (savedId) {
+        setLast({ id: savedId, local: false, ...lastBase });
+        // Stored on the phone first, then uploaded in the background; People retries if it fails.
+        if (full) await savePhotoForServerContact(savedId, full);
       }
     } else {
       const local = createLocalContact(contact, promises);
+      if (full) await putLocalPhoto(local.id, full);
       setLast({ id: local.id, local: true, ...lastBase });
     }
     void refreshToday();
